@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SEM-Web-Advisor{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="{{ url_for('index') }}">SEM<span>-Web-Advisor</span></a>
+    <nav>
+      <a href="{{ url_for('index') }}">Nueva auditoría</a>
+      <a href="{{ url_for('historial') }}">Historial</a>
+    </nav>
+  </header>
+
+  <main class="contenedor">
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="pie">
+    Web semántica + lógica difusa + agentes · Proyecto final
+  </footer>
+</body>
+</html>

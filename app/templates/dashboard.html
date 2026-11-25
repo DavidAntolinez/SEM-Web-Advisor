@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Diagnóstico · SEM-Web-Advisor{% endblock %}
+
+{% block contenido %}
+<section class="hero compacto">
+  <p class="etiqueta">Auditoría en curso</p>
+  <h1 class="romper">{{ url }}</h1>
+  <p id="estado" class="estado-proceso" role="status">Enviando trabajo al Agente Analista…</p>
+  <div class="progreso"><div id="barra" class="progreso-barra"></div></div>
+</section>
+
+<section id="resultado" hidden>
+  <div class="cabecera-resultado">
+    <div>
+      <p class="etiqueta">Veredicto del sistema difuso</p>
+      <h2 id="nivel">—</h2>
+    </div>
+    <span id="insignia" class="insignia">—</span>
+  </div>
+
+  <p id="explicacion" class="explicacion"></p>
+
+  <div class="rejilla metricas">
+    <article class="tarjeta metrica"><span>Tiempo de carga</span><strong id="tiempo">—</strong></article>
+    <article class="tarjeta metrica"><span>Errores de sintaxis</span><strong id="errores">—</strong></article>
+    <article class="tarjeta metrica"><span>Imágenes sin alt</span><strong id="imagenes">—</strong></article>
+    <article class="tarjeta metrica"><span>Índice de urgencia</span><strong id="urgencia" title="Escala 0-10: cuanto más bajo, mejor">—</strong></article>
+  </div>
+  <p class="ayuda">Este índice mide urgencia, no calidad: un valor bajo significa que casi no hay que actuar; un valor alto significa mantenimiento urgente.</p>
+
+  <p id="hallazgos" class="ayuda" hidden></p>
+
+  <h2 class="subtitulo">Recomendaciones de la ontología</h2>
+  <div id="recomendaciones" class="lista-recomendaciones"></div>
+
+  <details class="reglas">
+    <summary>Cómo se clasifica el resultado</summary>
+    <ul>
+      {% for item in clasificacion %}<li>{{ item.etiqueta }}</li>{% endfor %}
+      <li>Crítico → prioridad Alta · Aceptable → prioridad Media · Excelente → prioridad Baja</li>
+    </ul>
+  </details>
+</section>
+
+<section id="fallo" hidden class="alerta"></section>
+
+<script>
+const AUDIT_ID = {{ audit_id | tojson }};
+
+function texto(id, valor) {
+  document.getElementById(id).textContent = valor;
+}
+
+function ponerInsignia(textoValor) {
+  const insignia = document.getElementById("insignia");
+  insignia.textContent = textoValor;
+  insignia.className = "insignia " + textoValor.toLowerCase().replace(/\s+/g, "-");
+}
+
+function mostrarInforme(report) {
+  const resultado = report.result;
+  texto("nivel", resultado.level);
+  texto("explicacion", resultado.explanation);
+  ponerInsignia(resultado.status);
+  texto("tiempo", report.metrics.loadTimeSeconds + " s");
+  texto("errores", String(report.metrics.syntaxErrors));
+  texto("imagenes", String(report.metrics.imagesWithoutAlt));
+  const urgencia = Number(resultado.score);
+  const calificador = urgencia < 3.5 ? "bajo" : (urgencia < 6.5 ? "medio" : "alto");
+  texto("urgencia", urgencia + "/10 (" + calificador + ")");
+
+  const hallazgos = resultado.findings || [];
+  const panelHallazgos = document.getElementById("hallazgos");
+  if (hallazgos.length) {
+    texto("hallazgos", "Hallazgos detectados: " + hallazgos.join(" · "));
+    panelHallazgos.hidden = false;
+  } else {
+    panelHallazgos.hidden = true;
+  }
+
+  const contenedor = document.getElementById("recomendaciones");
+  contenedor.replaceChildren();
+  report.recommendations.forEach(function (rec) {
+    const articulo = document.createElement("article");
+    articulo.className = "tarjeta recomendacion";
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = rec["mw:titulo"];
+
+    const categoria = document.createElement("span");
+    categoria.className = "etiqueta-categoria";
+    categoria.textContent = rec["mw:aplicaA"]["@id"].replace("mw:", "");
+
+    const descripcion = document.createElement("p");
+    descripcion.textContent = rec["mw:descripcion"];
+
+    const explicacion = document.createElement("p");
+    explicacion.className = "por-que";
+    explicacion.textContent = "¿Por qué? " + rec.explicacion;
+
+    articulo.append(categoria, titulo, descripcion, explicacion);
+    contenedor.appendChild(articulo);
+  });
+
+  document.getElementById("resultado").hidden = false;
+  document.getElementById("estado").hidden = true;
+  document.querySelector(".progreso").hidden = true;
+}
+
+function mostrarError(mensaje, pista) {
+  document.querySelector(".progreso").hidden = true;
+  texto("estado", "La auditoría no se pudo completar.");
+
+  const panel = document.getElementById("fallo");
+  panel.replaceChildren();
+
+  const motivo = document.createElement("p");
+  const etiqueta = document.createElement("strong");
+  etiqueta.textContent = "Motivo: ";
+  motivo.append(etiqueta, document.createTextNode(mensaje || "Error desconocido"));
+
+  const ayuda = document.createElement("p");
+  ayuda.textContent = pista || "Revisa la URL e inténtalo de nuevo.";
+
+  const enlace = document.createElement("a");
+  enlace.href = "/";
+  enlace.textContent = "Volver a intentar con otra URL";
+
+  panel.append(motivo, ayuda, enlace);
+  panel.hidden = false;
+}
+
+async function actualizar() {
+  try {
+    const respuesta = await fetch("/api/audit/" + AUDIT_ID);
+    if (!respuesta.ok) throw new Error("No se pudo consultar el estado");
+    const datos = await respuesta.json();
+
+    if (datos.status === "done") {
+      document.getElementById("barra").style.width = "100%";
+      mostrarInforme(datos.report);
+      return true;
+    }
+    if (datos.status === "error") {
+      mostrarError(
+        datos.error,
+        "El sitio tardó demasiado en responder o no está disponible. Si es un sitio lento, puedes aumentar SCRAPER_TIMEOUT en el archivo .env."
+      );
+      return true;
+    }
+    texto("estado", "Los agentes están trabajando… (" + datos.status + ")");
+    document.getElementById("barra").style.width = "45%";
+    return false;
+  } catch (error) {
+    mostrarError("Error de conexión con la API: " + error.message, "Comprueba que Flask esté arrancado.");
+    return true;
+  }
+}
+
+(async function () {
+  const terminado = await actualizar();
+  if (!terminado) {
+    const temporizador = setInterval(async function () {
+      if (await actualizar()) clearInterval(temporizador);
+    }, 1500);
+  }
+})();
+</script>
+{% endblock %}

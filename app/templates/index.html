@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Auditar sitio · SEM-Web-Advisor{% endblock %}
+
+{% block contenido %}
+<section class="hero">
+  <h1>¿Necesita mantenimiento tu sitio web?</h1>
+  <p class="bajada">
+    Pegamos una dirección web, medimos su tiempo de respuesta y detectamos problemas
+    de accesibilidad y marcado. Un sistema de lógica difusa y una ontología convierten
+    esos datos en consejos claros.
+  </p>
+
+  {% if error %}
+  <div class="alerta" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form class="formulario" method="post" action="{{ url_for('iniciar_auditoria') }}">
+    <label for="url">Dirección del sitio a auditar</label>
+    <div class="fila">
+      <input id="url" name="url" type="url" required
+             placeholder="https://ejemplo.com"
+             value="{{ url or '' }}"
+             pattern="https?://.+" title="Debe empezar con http:// o https://">
+      <button type="submit">Auditar sitio</button>
+    </div>
+    <p class="ayuda">Solo se analiza el HTML público inicial. Ejemplo: https://example.com</p>
+  </form>
+</section>
+
+<section class="rejilla">
+  <article class="tarjeta">
+    <h2>1. Análisis</h2>
+    <p>El <strong>Agente Analista</strong> descarga la página y cuenta imágenes sin texto alternativo, errores de marcado y tiempo de carga.</p>
+  </article>
+  <article class="tarjeta">
+    <h2>2. Decisión</h2>
+    <p>El <strong>Agente Experto</strong> aplica lógica difusa y consulta la ontología para decidir el nivel de mantenimiento.</p>
+  </article>
+  <article class="tarjeta">
+    <h2>3. Informe</h2>
+    <p>El <strong>Agente Notificador</strong> guarda el diagnóstico en JSON-LD y el dashboard te explica qué cambiar y por qué.</p>
+  </article>
+</section>
+
+<details class="reglas">
+  <summary>Ver las reglas de lógica difusa</summary>
+  <ul>
+    {% for regla in reglas %}<li>{{ regla }}</li>{% endfor %}
+  </ul>
+</details>
+{% endblock %}

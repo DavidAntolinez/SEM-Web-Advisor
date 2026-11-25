@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:mw="http://ejemplo.org/mantenimiento_web#"
+    xml:base="http://ejemplo.org/mantenimiento_web">
+
+  <owl:Ontology rdf:about="http://ejemplo.org/mantenimiento_web">
+    <rdfs:label xml:lang="es">Ontología de Mantenimiento Web</rdfs:label>
+    <rdfs:comment xml:lang="es">Vocabulario del sistema SEM-Web-Advisor: buenas prácticas, estados del sitio y recomendaciones.</rdfs:comment>
+    <owl:versionInfo>1.0</owl:versionInfo>
+  </owl:Ontology>
+
+  <!-- ==================== CLASES ==================== -->
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#Auditoria">
+    <rdfs:label xml:lang="es">Auditoría</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#BuenasPracticas">
+    <rdfs:label xml:lang="es">Buenas prácticas</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#SEO">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#BuenasPracticas"/>
+    <rdfs:label xml:lang="es">SEO</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#Accesibilidad">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#BuenasPracticas"/>
+    <rdfs:label xml:lang="es">Accesibilidad</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#Rendimiento">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#BuenasPracticas"/>
+    <rdfs:label xml:lang="es">Rendimiento</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#EstadoSitio">
+    <rdfs:label xml:lang="es">Estado del sitio</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#Recomendacion">
+    <rdfs:label xml:lang="es">Recomendación</rdfs:label>
+  </owl:Class>
+
+  <!-- ==================== PROPIEDADES DE OBJETO ==================== -->
+
+  <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#tieneEstado">
+    <rdfs:label xml:lang="es">tiene estado</rdfs:label>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#Auditoria"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#EstadoSitio"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#sugiereAccion">
+    <rdfs:label xml:lang="es">sugiere acción</rdfs:label>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#EstadoSitio"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#aplicaA">
+    <rdfs:label xml:lang="es">aplica a</rdfs:label>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#BuenasPracticas"/>
+  </owl:ObjectProperty>
+
+  <!-- ==================== PROPIEDADES DE DATOS ==================== -->
+
+  <owl:DatatypeProperty rdf:about="http://ejemplo.org/mantenimiento_web#titulo">
+    <rdfs:label xml:lang="es">título</rdfs:label>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </owl:DatatypeProperty>
+
+  <owl:DatatypeProperty rdf:about="http://ejemplo.org/mantenimiento_web#descripcion">
+    <rdfs:label xml:lang="es">descripción</rdfs:label>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </owl:DatatypeProperty>
+
+  <owl:DatatypeProperty rdf:about="http://ejemplo.org/mantenimiento_web#prioridad">
+    <rdfs:label xml:lang="es">prioridad</rdfs:label>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </owl:DatatypeProperty>
+
+  <!-- ==================== ESTADOS DEL SITIO ==================== -->
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#Critico">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EstadoSitio"/>
+    <rdfs:label xml:lang="es">Crítico</rdfs:label>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#AgregarAlt"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#CorregirHTML"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#ComprimirImagenes"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#Aceptable">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EstadoSitio"/>
+    <rdfs:label xml:lang="es">Aceptable</rdfs:label>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#AnadirLang"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#ComprimirImagenes"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#OptimizarTitulos"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#AnadirCanonical"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#Excelente">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EstadoSitio"/>
+    <rdfs:label xml:lang="es">Excelente</rdfs:label>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#MejorarContraste"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#OptimizarTitulos"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#ReducirRedirecciones"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#AnadirLang"/>
+    <mw:sugiereAccion rdf:resource="http://ejemplo.org/mantenimiento_web#AnadirCanonical"/>
+  </owl:NamedIndividual>
+
+  <!-- ==================== RECOMENDACIONES ==================== -->
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#AgregarAlt">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">AgregarAlt</rdfs:label>
+    <mw:titulo>Añadir texto alternativo a las imágenes</mw:titulo>
+    <mw:descripcion>Las imágenes sin el atributo alt no pueden ser interpretadas por lectores de pantalla y pierden contexto en buscadores.</mw:descripcion>
+    <mw:prioridad>Alta</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Accesibilidad"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#AnadirLang">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">AnadirLang</rdfs:label>
+    <mw:titulo>Declarar el idioma de la página</mw:titulo>
+    <mw:descripcion>Añadir lang="es" en la etiqueta html permite a los lectores de pantalla elegir la pronunciación correcta. Es un problema de accesibilidad, no de sintaxis.</mw:descripcion>
+    <mw:prioridad>Baja</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Accesibilidad"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#AnadirCanonical">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">AnadirCanonical</rdfs:label>
+    <mw:titulo>Definir la URL canónica</mw:titulo>
+    <mw:descripcion>Añadir link rel="canonical" evita que los rastreadores traten variantes de la misma página como contenido duplicado.</mw:descripcion>
+    <mw:prioridad>Baja</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#SEO"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#MejorarContraste">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">MejorarContraste</rdfs:label>
+    <mw:titulo>Revisar el contraste de textos</mw:titulo>
+    <mw:descripcion>Un contraste insuficiente dificulta la lectura a personas con baja visión; se recomienda una relación mínima de 4.5 a 1.</mw:descripcion>
+    <mw:prioridad>Baja</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Accesibilidad"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#CorregirHTML">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">CorregirHTML</rdfs:label>
+    <mw:titulo>Corregir errores de marcado HTML</mw:titulo>
+    <mw:descripcion>Las etiquetas sin cerrar o mal anidadas dificultan el rastreo de los motores de búsqueda y pueden romper la maquetación.</mw:descripcion>
+    <mw:prioridad>Alta</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#SEO"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#OptimizarTitulos">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">OptimizarTitulos</rdfs:label>
+    <mw:titulo>Mejorar títulos y descripciones</mw:titulo>
+    <mw:descripcion>Un título único y descriptivo por página mejora el posicionamiento y ayuda al usuario a identificar el contenido.</mw:descripcion>
+    <mw:prioridad>Baja</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#SEO"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ComprimirImagenes">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">ComprimirImagenes</rdfs:label>
+    <mw:titulo>Comprimir imágenes y activar caché</mw:titulo>
+    <mw:descripcion>Reducir el peso de las imágenes acorta el tiempo de carga, especialmente en conexiones móviles.</mw:descripcion>
+    <mw:prioridad>Media</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Rendimiento"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ReducirRedirecciones">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">ReducirRedirecciones</rdfs:label>
+    <mw:titulo>Eliminar redirecciones innecesarias</mw:titulo>
+    <mw:descripcion>Cada salto añade latencia; enlazar directamente a la URL final mejora el tiempo de respuesta.</mw:descripcion>
+    <mw:prioridad>Baja</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Rendimiento"/>
+  </owl:NamedIndividual>
+
+</rdf:RDF>
