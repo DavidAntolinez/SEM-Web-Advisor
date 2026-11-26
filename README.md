@@ -17,7 +17,22 @@ Analista (scraping) ── ACL inform(metricas) ──> Experto (fuzzy + ontolog
 Dashboard (Jinja + fetch) <── /api/audit/<id> ── Flask
 ```
 
-Flask es síncrono y SPADE asíncrono, por eso se usa MongoDB como cola entre la interfaz y los agentes. Los tres agentes sí se comunican entre sí con mensajes ACL/FIPA.
+Flask es síncrono y SPADE asíncrono, por eso se usa MongoDB como cola entre la interfaz y los agentes. Los tres agentes sí se comunican entre sí con mensajes ACL/FIPA, y el Notificador confirma al Experto cada informe guardado.
+
+## Cómo se decide la recomendación
+
+1. El **Analista** reporta códigos de hallazgo (por ejemplo `img_sin_alt`).
+2. El **Experto** calcula el nivel difuso (Urgente / Preventivo / Al día) con el tiempo de carga y las etiquetas sin cerrar, y lo traduce a un `EstadoSitio` de la ontología (Crítico / Aceptable / Excelente).
+3. Cada hallazgo es un individuo `mw:Problema` (por `mw:codigoHallazgo`); una consulta SPARQL sigue `mw:seResuelveCon` hasta la `mw:Recomendacion` que lo resuelve. El estado no descarta recomendaciones: solo las ordena y las explica.
+4. Si no hay problemas concretos, se muestran los consejos generales del estado (`mw:sugiereAccion`).
+
+### Reglas difusas
+
+| Tiempo \ Errores | Pocos | Muchos |
+|---|---|---|
+| Rápido | Al día | Preventivo |
+| Moderado | Preventivo | Urgente |
+| Lento | Urgente | Urgente |
 
 ## Estructura
 
@@ -73,7 +88,7 @@ python -m agents.launcher
 
 Puertos usados: 5222/5269/9090 (XMPP), 27017 (Mongo), 5000 (Flask).
 
-Para sitios lentos, aumenta `SCRAPER_TIMEOUT` en `.env` (por defecto 5 s) y reinicia los agentes. Si una auditoría falla, el dashboard muestra el motivo y un enlace para volver a intentarlo.
+Para sitios lentos, aumenta `SCRAPER_TIMEOUT` en `.env` (por defecto 10 s) y reinicia los agentes. Si una auditoría falla, el dashboard muestra el motivo y un enlace para volver a intentarlo.
 
 ## Pruebas
 
@@ -95,10 +110,10 @@ pytest
 
 | Criterio | Dónde está |
 |---|---|
-| Ontología (20 %) | `ontology/mantenimiento_web.owl`, `core/ontology.py` |
-| Lógica difusa (20 %) | `core/fuzzy.py` (6 reglas, 2 entradas, 1 salida) |
-| Multiagentes (20 %) | `agents/` (mensajes ACL `inform` con ontology/language/kind) |
-| Base de datos (20 %) | `db/mongo.py`, `core/jsonld.py` (documentos con `@context`) |
+| Ontología (20 %) | `ontology/mantenimiento_web.owl` (clases disjuntas, `EstadoSitio` enumerada, `Problema` → `seResuelveCon` → `Recomendacion` con su inversa `resuelve`, propiedades funcionales; consistente con HermiT), `core/ontology.py` (consultas SPARQL) |
+| Lógica difusa (20 %) | `core/fuzzy.py` (6 reglas, 2 entradas, 1 salida; conjuntos complementarios) |
+| Multiagentes (20 %) | `agents/` (mensajes ACL `inform` con ontology/language/kind: métricas → diagnóstico → confirmación) |
+| Base de datos (20 %) | `db/mongo.py`, `core/jsonld.py` (documentos con `@context`, `@id` y enlaces `mw:tieneEstado` / `mw:detectaProblema` a la ontología) |
 | Interfaz (20 %) | `app/` (dashboard con veredicto y explicación semántica) |
 
 ## Documentación

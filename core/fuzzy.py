@@ -8,17 +8,18 @@ import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
 
-tiempo = ctrl.Antecedent(np.arange(0, 11, 1), "tiempo_carga")
+tiempo = ctrl.Antecedent(np.round(np.arange(0, 10.01, 0.1), 1), "tiempo_carga")
 errores = ctrl.Antecedent(np.arange(0, 51, 1), "errores_sintaxis")
-nivel = ctrl.Consequent(np.arange(0, 11, 1), "nivel_mantenimiento")
+nivel = ctrl.Consequent(np.round(np.arange(0, 10.01, 0.1), 1), "nivel_mantenimiento")
 
-# trapmf en los extremos para que siempre haya algún conjunto activo (incluye 0 y 10).
-tiempo["rapido"] = fuzz.trapmf(tiempo.universe, [0, 0, 2, 4])
+# Conjuntos complementarios (en cada punto las pertenencias suman 1) para que
+# empeorar una entrada nunca baje la urgencia. trapmf en los extremos cubre 0 y el máximo.
+tiempo["rapido"] = fuzz.trapmf(tiempo.universe, [0, 0, 2, 5])
 tiempo["moderado"] = fuzz.trimf(tiempo.universe, [2, 5, 8])
-tiempo["lento"] = fuzz.trapmf(tiempo.universe, [6, 8, 10, 10])
+tiempo["lento"] = fuzz.trapmf(tiempo.universe, [5, 8, 10, 10])
 
-errores["pocos"] = fuzz.trapmf(errores.universe, [0, 0, 5, 15])
-errores["muchos"] = fuzz.trapmf(errores.universe, [10, 25, 50, 50])
+errores["pocos"] = fuzz.trapmf(errores.universe, [0, 0, 5, 20])
+errores["muchos"] = fuzz.trapmf(errores.universe, [5, 20, 50, 50])
 
 nivel["al_dia"] = fuzz.trimf(nivel.universe, [0, 0, 3])
 nivel["preventivo"] = fuzz.trimf(nivel.universe, [2, 5, 8])
@@ -26,7 +27,9 @@ nivel["urgente"] = fuzz.trimf(nivel.universe, [7, 10, 10])
 
 REGLAS = [
     ctrl.Rule(tiempo["lento"] & errores["muchos"], nivel["urgente"]),
-    ctrl.Rule(tiempo["lento"] & errores["pocos"], nivel["preventivo"]),
+    # Un sitio lento necesita atención aunque su marcado esté bien: la velocidad
+    # es lo que más abandono de visitantes provoca.
+    ctrl.Rule(tiempo["lento"] & errores["pocos"], nivel["urgente"]),
     ctrl.Rule(tiempo["moderado"] & errores["muchos"], nivel["urgente"]),
     ctrl.Rule(tiempo["moderado"] & errores["pocos"], nivel["preventivo"]),
     ctrl.Rule(tiempo["rapido"] & errores["muchos"], nivel["preventivo"]),
@@ -94,7 +97,7 @@ def reglas() -> list[str]:
     """Descripción legible de las reglas (para la interfaz y el manual)."""
     return [
         "Si el tiempo es Lento Y hay Muchos errores, el mantenimiento es Urgente",
-        "Si el tiempo es Lento Y hay Pocos errores, el mantenimiento es Preventivo",
+        "Si el tiempo es Lento Y hay Pocos errores, el mantenimiento es Urgente",
         "Si el tiempo es Moderado Y hay Muchos errores, el mantenimiento es Urgente",
         "Si el tiempo es Moderado Y hay Pocos errores, el mantenimiento es Preventivo",
         "Si el tiempo es Rápido Y hay Muchos errores, el mantenimiento es Preventivo",

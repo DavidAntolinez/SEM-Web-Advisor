@@ -11,8 +11,8 @@ Este manual explica cómo usar el sistema sin necesidad de programar. El sistema
 SEM-Web-Advisor revisa una única dirección web pública y comprueba:
 
 - **Tiempo de carga**: cuánto tarda en responder el servidor.
-- **Errores de marcado**: etiquetas contenedoras (`div`, `p`, `li`…) sin cerrar.
-- **Accesibilidad**: imágenes sin `alt`, campos sin etiqueta y falta del atributo `lang` en `<html>`.
+- **Errores de marcado**: etiquetas contenedoras cuyo cierre es obligatorio (`div`, `span`, `section`, `ul`…) que quedaron sin cerrar. Las que HTML5 permite no cerrar (`p`, `li`) no cuentan.
+- **Accesibilidad**: imágenes sin atributo `alt` (un `alt=""` en imágenes decorativas es correcto), campos de formulario sin `<label>` ni `aria-label`, y falta del atributo `lang` en `<html>`.
 - **Metadatos SEO**: título, meta descripción y URL canónica.
 - **Redirecciones**: número de saltos antes de llegar a la página final.
 
@@ -119,7 +119,9 @@ Si la URL es inválida, aparece un mensaje de error en rojo. Comprueba que empie
 
 ![Paso 3: recomendación con explicación](capturas/03-recomendacion.png)
 
-Cada recomendación responde a tres preguntas: **qué** cambiar, **por qué** es importante y **qué prioridad** tiene. El texto «¿Por qué?» se genera a partir de la ontología.
+Cada recomendación responde a tres preguntas: **qué** cambiar, **por qué** es importante y **qué prioridad** tiene. El texto «¿Por qué?» se genera a partir de la ontología e indica qué problema detectado resuelve.
+
+Solo verás recomendaciones de problemas que realmente se encontraron. Si la página no tiene ningún problema detectable, el sistema muestra consejos generales para su estado (por ejemplo, revisar a mano el contraste o programar auditorías periódicas).
 
 Ejemplo: si el sistema detecta 4 imágenes sin `alt`, sugerirá *«Añadir texto alternativo a las imágenes»* con prioridad Alta y etiqueta Accesibilidad.
 
@@ -144,7 +146,7 @@ Para verlo con MongoDB Compass: conecta a `mongodb://localhost:27017`, abre la b
 | «MongoDB no está disponible» | El contenedor no arrancó | `docker compose up -d` y espera unos segundos |
 | El dashboard se queda en «procesando» | Los agentes no están arrancados o no hay XMPP | Arranca `python -m agents.launcher --embedded` |
 | Error de puerto 5222 | Ya hay un servidor XMPP o `spade run` abierto | Cierra el otro proceso o usa solo un modo |
-| «No se pudo obtener la página» | Timeout, 404 o sitio que bloquea bots | Prueba con otro sitio público; si es lento, sube `SCRAPER_TIMEOUT` en `.env` a 10 o 15 y reinicia los agentes |
+| «No se pudo obtener la página» | Timeout, 404 o sitio que bloquea bots | Prueba con otro sitio público; si es lento, sube `SCRAPER_TIMEOUT` en `.env` (por defecto 10) a 15 o 20 y reinicia los agentes |
 | «No se permite auditar localhost» | URL privada o local | Usa una URL pública |
 | PowerShell no activa el entorno | Política de ejecución | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` |
 | El firewall de Windows pregunta | Primera conexión de Python/Docker | Permite el acceso en la red privada |
@@ -159,7 +161,7 @@ Para verlo con MongoDB Compass: conecta a `mongodb://localhost:27017`, abre la b
 - El conteo de errores de marcado es una heurística (contenedores sin cerrar) y está limitado a 50.
 - El índice de urgencia solo usa tiempo de carga y errores de marcado; los demás hallazgos no lo cambian.
 - No se detectan errores que estén solo en subpáginas: enlaces rotos internos, trampas de rastreo, redirecciones en bucle ni contenido duplicado.
-- Se procesa una auditoría a la vez (la segunda recibe «Auditoría en curso»).
+- Las auditorías se procesan una a la vez, en orden de llegada; si envías varias, las siguientes esperan en cola.
 - No se permite auditar `localhost` ni direcciones IP privadas.
 - Los informes se guardan localmente en Docker; no hay usuarios ni autenticación.
 

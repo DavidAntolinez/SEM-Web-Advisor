@@ -3,7 +3,7 @@
 
 {% block contenido %}
 <section class="hero compacto">
-  <p class="etiqueta">Auditoría en curso</p>
+  <p id="fase" class="etiqueta">Auditoría en curso</p>
   <h1 class="romper">{{ url }}</h1>
   <p id="estado" class="estado-proceso" role="status">Enviando trabajo al Agente Analista…</p>
   <div class="progreso"><div id="barra" class="progreso-barra"></div></div>
@@ -46,6 +46,7 @@
 
 <script>
 const AUDIT_ID = {{ audit_id | tojson }};
+let consultas = 0;
 
 function texto(id, valor) {
   document.getElementById(id).textContent = valor;
@@ -102,6 +103,7 @@ function mostrarInforme(report) {
     contenedor.appendChild(articulo);
   });
 
+  texto("fase", "Auditoría terminada");
   document.getElementById("resultado").hidden = false;
   document.getElementById("estado").hidden = true;
   document.querySelector(".progreso").hidden = true;
@@ -109,6 +111,7 @@ function mostrarInforme(report) {
 
 function mostrarError(mensaje, pista) {
   document.querySelector(".progreso").hidden = true;
+  texto("fase", "Auditoría no completada");
   texto("estado", "La auditoría no se pudo completar.");
 
   const panel = document.getElementById("fallo");
@@ -144,9 +147,14 @@ async function actualizar() {
     if (datos.status === "error") {
       mostrarError(
         datos.error,
-        "El sitio tardó demasiado en responder o no está disponible. Si es un sitio lento, puedes aumentar SCRAPER_TIMEOUT en el archivo .env."
+        "Si el sitio no respondió a tiempo, puedes aumentar SCRAPER_TIMEOUT en el archivo .env y reiniciar los agentes. Si no, prueba con otra URL pública."
       );
       return true;
+    }
+    consultas += 1;
+    if (datos.status === "pending" && consultas > 20) {
+      texto("estado", "La auditoría sigue en cola. ¿Están arrancados los agentes? Ejecuta: python -m agents.launcher --embedded");
+      return false;
     }
     texto("estado", "Los agentes están trabajando… (" + datos.status + ")");
     document.getElementById("barra").style.width = "45%";

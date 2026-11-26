@@ -1,37 +1,42 @@
-"""Carga y consulta de la ontología mantenimiento_web.owl con rdflib."""
+"""Carga y consulta de la ontología mantenimiento_web.owl con rdflib.
+
+El vínculo problema -> solución vive en la ontología (``mw:seResuelveCon``), no
+en el código: el Experto solo pasa los códigos de hallazgo que reportó el
+Analista y las consultas SPARQL devuelven las recomendaciones que los resuelven.
+"""
 
 from functools import lru_cache
 from pathlib import Path
 
-from rdflib import Graph, Namespace
-from rdflib.namespace import RDF
+from rdflib import Graph, Literal, Namespace
+from rdflib.namespace import RDF, RDFS
 
 MW = Namespace("http://ejemplo.org/mantenimiento_web#")
 RUTA_OWL = Path(__file__).resolve().parent.parent / "ontology" / "mantenimiento_web.owl"
 
-# Cada hallazgo apunta a la recomendación ontológica que realmente lo resuelve.
-HALLAZGO_A_RECOMENDACION = {
-    "errores_sintaxis": {"CorregirHTML"},
-    "enlaces_sin_destino": {"CorregirHTML"},
-    "img_sin_alt": {"AgregarAlt"},
-    "formularios_sin_etiqueta": {"AgregarAlt"},
-    "sin_idioma": {"AnadirLang"},
-    "sin_titulo": {"OptimizarTitulos"},
-    "sin_descripcion": {"OptimizarTitulos"},
-    "sin_canonical": {"AnadirCanonical"},
-    "tiempo_carga": {"ComprimirImagenes"},
-    "redirecciones": {"ReducirRedirecciones"},
-}
+ORDEN_PRIORIDAD = {"Alta": 0, "Media": 1, "Baja": 2}
 
-# Prioridades que tiene sentido sugerir según el estado del sitio.
-PRIORIDADES_POR_ESTADO = {
-    "Critico": {"Alta", "Media"},
-    "Aceptable": {"Media", "Baja"},
-    "Excelente": {"Baja"},
-}
-
-_SPARQL_POR_ESTADO = """
+_PREFIJOS = """
 PREFIX mw: <http://ejemplo.org/mantenimiento_web#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+"""
+
+# Problema detectado -> recomendación que lo resuelve.
+_SPARQL_POR_HALLAZGO = _PREFIJOS + """
+SELECT ?prob ?etiqueta ?rec ?titulo ?descripcion ?prioridad ?cat WHERE {
+  ?prob a mw:Problema ;
+        mw:codigoHallazgo ?codigo ;
+        rdfs:label ?etiqueta ;
+        mw:seResuelveCon ?rec .
+  ?rec mw:titulo ?titulo ;
+       mw:descripcion ?descripcion ;
+       mw:prioridad ?prioridad ;
+       mw:aplicaA ?cat .
+}
+"""
+
+# Consejos generales del estado (propiedad sugiereAccion).
+_SPARQL_POR_ESTADO = _PREFIJOS + """
 SELECT ?rec ?titulo ?descripcion ?prioridad ?cat WHERE {
   ?estado mw:sugiereAccion ?rec .
   ?rec mw:titulo ?titulo ;
@@ -41,14 +46,12 @@ SELECT ?rec ?titulo ?descripcion ?prioridad ?cat WHERE {
 }
 """
 
-_SPARQL_TODAS = """
-PREFIX mw: <http://ejemplo.org/mantenimiento_web#>
-SELECT ?rec ?titulo ?descripcion ?prioridad ?cat WHERE {
-  ?rec a mw:Recomendacion ;
-       mw:titulo ?titulo ;
-       mw:descripcion ?descripcion ;
-       mw:prioridad ?prioridad ;
-       mw:aplicaA ?cat .
+_SPARQL_PROBLEMA = _PREFIJOS + """
+SELECT ?prob ?etiqueta ?cat WHERE {
+  ?prob a mw:Problema ;
+        mw:codigoHallazgo ?codigo ;
+        rdfs:label ?etiqueta ;
+        mw:afectaA ?cat .
 }
 """
 
@@ -70,93 +73,127 @@ def estados() -> list[str]:
     return sorted(_nombre_local(s) for s in cargar_ontologia().subjects(RDF.type, MW.EstadoSitio))
 
 
-def _filas_a_recomendaciones(filas, estado: str) -> list[dict]:
-    resultado = []
-    for rec, titulo, descripcion, prioridad, cat in filas:
-        categoria = _nombre_local(cat)
-        resultado.append(
-            {
-                "id": _nombre_local(rec),
-                "titulo": str(titulo),
-                "descripcion": str(descripcion),
-                "prioridad": str(prioridad),
-                "categoria": categoria,
-                "explicacion": (
-                    f"El sitio tiene estado {estado}. Esta acción pertenece a {categoria} "
-                    f"y tiene prioridad {str(prioridad).lower()}."
-                ),
-            }
-        )
-    return resultado
+def etiqueta_estado(estado: str) -> str:
+    """Nombre legible del estado (por ejemplo «Crítico»)."""
+    etiqueta = cargar_ontologia().value(MW[estado], RDFS.label)
+    return str(etiqueta) if etiqueta else estado
 
 
-def recomendaciones_para(
-    estado: str, tags: list[str] | None = None, hallazgos: list[str] | None = None
-) -> list[dict]:
-    """
-    Devuelve recomendaciones de la ontología para un estado y unos hallazgos.
-
-    Usa la propiedad de objeto ``sugiereAccion``. Si los hallazgos apuntan a una
-    recomendación compatible con el estado, se muestran solo esas; si no, se
-    usan las etiquetas y, como último recurso, todas las de prioridad compatible
-    para que el informe nunca quede vacío.
-    """
+def problemas_para(hallazgos: list[str] | None) -> list[dict]:
+    """Traduce los códigos de hallazgo del Analista a individuos mw:Problema."""
     grafo = cargar_ontologia()
-    estado = estado if estado in PRIORIDADES_POR_ESTADO else "Aceptable"
-    prioridades = PRIORIDADES_POR_ESTADO[estado]
+    problemas = []
+    for codigo in hallazgos or []:
+        for prob, etiqueta, cat in grafo.query(
+            _SPARQL_PROBLEMA, initBindings={"codigo": Literal(codigo)}
+        ):
+            problemas.append(
+                {
+                    "id": _nombre_local(prob),
+                    "codigo": codigo,
+                    "etiqueta": str(etiqueta),
+                    "categoria": _nombre_local(cat),
+                }
+            )
+    return problemas
 
-    filas = list(
-        grafo.query(_SPARQL_POR_ESTADO, initBindings={"estado": MW[estado]})
-    )
-    recomendaciones = [
-        r for r in _filas_a_recomendaciones(filas, estado) if r["prioridad"] in prioridades
+
+def _sugeridas_por_estado(estado: str) -> list[dict]:
+    filas = cargar_ontologia().query(_SPARQL_POR_ESTADO, initBindings={"estado": MW[estado]})
+    return [
+        {
+            "id": _nombre_local(rec),
+            "titulo": str(titulo),
+            "descripcion": str(descripcion),
+            "prioridad": str(prioridad),
+            "categoria": _nombre_local(cat),
+        }
+        for rec, titulo, descripcion, prioridad, cat in filas
     ]
 
-    if tags:
-        coincidentes = [r for r in recomendaciones if r["categoria"] in tags]
-        if coincidentes:
-            recomendaciones = coincidentes
 
-        if hallazgos:
-            ids = set()
-            for hallazgo in hallazgos:
-                ids |= HALLAZGO_A_RECOMENDACION.get(hallazgo, set())
-            especificas = [r for r in recomendaciones if r["id"] in ids]
-            if especificas:
-                return especificas
+def recomendaciones_para(estado: str, hallazgos: list[str] | None = None) -> list[dict]:
+    """
+    Devuelve las recomendaciones de la ontología para un diagnóstico.
 
-    if not recomendaciones:
-        filas = list(grafo.query(_SPARQL_TODAS))
-        recomendaciones = [
-            r for r in _filas_a_recomendaciones(filas, estado) if r["prioridad"] in prioridades
-        ]
-        if tags:
-            coincidentes = [r for r in recomendaciones if r["categoria"] in tags]
-            if coincidentes:
-                recomendaciones = coincidentes
+    1. Cada hallazgo se traduce a su ``mw:Problema`` y se devuelven las
+       recomendaciones enlazadas con ``mw:seResuelveCon``. El estado difuso no
+       las elimina: solo sirve para ordenarlas y explicarlas.
+    2. Si no hay problemas concretos, se usan los consejos generales del estado
+       (``mw:sugiereAccion``).
+    """
+    grafo = cargar_ontologia()
+    estado = estado if (MW[estado], RDF.type, MW.EstadoSitio) in grafo else "Aceptable"
+    nombre_estado = etiqueta_estado(estado)
+    sugeridas = {r["id"] for r in _sugeridas_por_estado(estado)}
 
-        if hallazgos:
-            ids = set()
-            for hallazgo in hallazgos:
-                ids |= HALLAZGO_A_RECOMENDACION.get(hallazgo, set())
-            especificas = [r for r in recomendaciones if r["id"] in ids]
-            if especificas:
-                return especificas
+    por_id: dict[str, dict] = {}
+    for codigo in hallazgos or []:
+        filas = grafo.query(_SPARQL_POR_HALLAZGO, initBindings={"codigo": Literal(codigo)})
+        for prob, etiqueta, rec, titulo, descripcion, prioridad, cat in filas:
+            rec_id = _nombre_local(rec)
+            item = por_id.setdefault(
+                rec_id,
+                {
+                    "id": rec_id,
+                    "titulo": str(titulo),
+                    "descripcion": str(descripcion),
+                    "prioridad": str(prioridad),
+                    "categoria": _nombre_local(cat),
+                    "resuelve": [],
+                    "problemas": [],
+                    "origen": "hallazgo",
+                },
+            )
+            if _nombre_local(prob) not in item["resuelve"]:
+                item["resuelve"].append(_nombre_local(prob))
+                item["problemas"].append(str(etiqueta))
 
+    if por_id:
+        recomendaciones = list(por_id.values())
+        for r in recomendaciones:
+            detectados = ", ".join(f"«{p}»" for p in r["problemas"])
+            sujeto = "este problema" if len(r["problemas"]) == 1 else "estos problemas"
+            verbo = "se resuelve" if len(r["problemas"]) == 1 else "se resuelven"
+            r["explicacion"] = (
+                f"Se detectó {detectados}. Según la ontología, {sujeto} de {r['categoria']} "
+                f"{verbo} con esta acción (prioridad {r['prioridad'].lower()})."
+            )
+            if r["id"] in sugeridas:
+                r["explicacion"] += f" Además, es una acción clave para un sitio en estado {nombre_estado}."
+        recomendaciones.sort(
+            key=lambda r: (r["id"] not in sugeridas, ORDEN_PRIORIDAD.get(r["prioridad"], 9), r["titulo"])
+        )
+        return recomendaciones
+
+    recomendaciones = _sugeridas_por_estado(estado)
+    for r in recomendaciones:
+        r.update(
+            resuelve=[],
+            problemas=[],
+            origen="estado",
+            explicacion=(
+                f"No se detectaron problemas concretos en la página. Para un sitio en estado "
+                f"{nombre_estado}, la ontología sugiere esta acción de {r['categoria']} "
+                f"(prioridad {r['prioridad'].lower()})."
+            ),
+        )
+    recomendaciones.sort(key=lambda r: (ORDEN_PRIORIDAD.get(r["prioridad"], 9), r["titulo"]))
     return recomendaciones
 
 
 def clasificacion() -> list[dict]:
     """Jerarquía de buenas prácticas para mostrar en la interfaz."""
-    consulta = """
-    PREFIX mw: <http://ejemplo.org/mantenimiento_web#>
-    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    consulta = _PREFIJOS + """
     SELECT ?sub ?etiqueta WHERE {
       ?sub rdfs:subClassOf mw:BuenasPracticas .
       OPTIONAL { ?sub rdfs:label ?etiqueta }
     }
     """
-    return [
-        {"id": _nombre_local(sub), "etiqueta": str(etiqueta) if etiqueta else _nombre_local(sub)}
-        for sub, etiqueta in cargar_ontologia().query(consulta)
-    ]
+    return sorted(
+        (
+            {"id": _nombre_local(sub), "etiqueta": str(etiqueta) if etiqueta else _nombre_local(sub)}
+            for sub, etiqueta in cargar_ontologia().query(consulta)
+        ),
+        key=lambda c: c["id"],
+    )

@@ -11,22 +11,16 @@ import requests
 from bs4 import BeautifulSoup
 
 USER_AGENT = "SEM-Web-Advisor/1.0 (MVP auditoría educativa)"
-ETIQUETAS_CONTENEDORAS = ("div", "p", "span", "li", "ul", "ol", "section", "article")
+# Solo etiquetas cuyo cierre es obligatorio en HTML5 (p, li, td... pueden omitirlo).
+ETIQUETAS_CONTENEDORAS = (
+    "div", "span", "section", "article", "nav", "main", "header", "footer",
+    "aside", "ul", "ol", "table", "form",
+)
 MAX_ERRORES = 50
-
-# Texto legible de cada comprobación; se muestra en el informe y en el dashboard.
-HALLAZGOS_TEXTO = {
-    "errores_sintaxis": "Etiquetas contenedoras sin cerrar",
-    "img_sin_alt": "Imágenes sin texto alternativo",
-    "enlaces_sin_destino": "Enlaces sin destino (href)",
-    "formularios_sin_etiqueta": "Campos de formulario sin etiqueta",
-    "sin_idioma": "Idioma del documento no declarado (lang)",
-    "sin_titulo": "Falta el título de la página",
-    "sin_descripcion": "Falta la meta descripción",
-    "sin_canonical": "Falta la URL canónica",
-    "redirecciones": "Varias redirecciones antes de llegar a la página",
-    "tiempo_carga": "Tiempo de carga elevado",
-}
+TIMEOUT_POR_DEFECTO = 10.0
+# A partir de aquí la carga deja de ser «Rápida» en el motor difuso.
+UMBRAL_CARGA_LENTA = 3.0
+TIPOS_SIN_ETIQUETA = {"hidden", "submit", "button", "reset", "image"}
 
 
 def validar_url(url: str) -> str:
@@ -53,18 +47,44 @@ def validar_url(url: str) -> str:
     return url
 
 
-def _contar_errores_sintaxis(soup: BeautifulSoup, html: str) -> int:
-    """Heurística del MVP: solo contiene etiquetas contenedoras sin cerrar (0-50).
+def _contar_errores_sintaxis(html: str) -> int:
+    """Heurística del MVP: cuenta etiquetas contenedoras sin cerrar (0-50).
 
-    Otros problemas (lang, imágenes, enlaces...) se registran por separado para
-    no mezclar accesibilidad o metadatos con errores de marcado.
+    Se ignoran comentarios, scripts y estilos, y solo se revisan etiquetas cuyo
+    cierre es obligatorio. Otros problemas (lang, imágenes, enlaces...) se
+    registran por separado para no mezclarlos con errores de marcado.
     """
+    html = re.sub(r"<!--.*?-->", "", html, flags=re.DOTALL)
+    html = re.sub(
+        r"<(script|style|template)\b.*?</\1\s*>", "", html, flags=re.DOTALL | re.IGNORECASE
+    )
     errores = 0
     for etiqueta in ETIQUETAS_CONTENEDORAS:
         aperturas = len(re.findall(rf"<{etiqueta}[\s>]", html, flags=re.IGNORECASE))
-        cierres = len(re.findall(rf"</{etiqueta}>", html, flags=re.IGNORECASE))
+        cierres = len(re.findall(rf"</{etiqueta}\s*>", html, flags=re.IGNORECASE))
         errores += abs(aperturas - cierres)
     return min(errores, MAX_ERRORES)
+
+
+def _contar_campos_sin_etiqueta(soup: BeautifulSoup) -> int:
+    """Campos de formulario sin <label for>, sin <label> envolvente y sin aria-label."""
+    ids_etiquetados = {
+        str(label.get("for")) for label in soup.find_all("label") if label.get("for")
+    }
+    sin_etiqueta = 0
+    for campo in soup.find_all(["input", "select", "textarea"]):
+        if campo.name == "input" and str(campo.get("type", "text")).lower() in TIPOS_SIN_ETIQUETA:
+            continue
+        etiquetado = (
+            (campo.get("id") and str(campo.get("id")) in ids_etiquetados)
+            or campo.find_parent("label") is not None
+            or (campo.get("aria-label") or "").strip()
+            or campo.get("aria-labelledby")
+            or (campo.get("title") or "").strip()
+        )
+        if not etiquetado:
+            sin_etiqueta += 1
+    return sin_etiqueta
 
 
 def analizar_html(html: str) -> dict:
@@ -82,19 +102,11 @@ def analizar_html(html: str) -> dict:
     )
 
     return {
-        "errores_sintaxis": _contar_errores_sintaxis(soup, html),
-        "img_sin_alt": sum(
-            1 for img in soup.find_all("img") if not (img.get("alt") or "").strip()
-        ),
+        "errores_sintaxis": _contar_errores_sintaxis(html),
+        # alt="" es válido (imagen decorativa); solo falla si el atributo no existe.
+        "img_sin_alt": sum(1 for img in soup.find_all("img") if img.get("alt") is None),
         "enlaces_sin_destino": sum(1 for a in soup.find_all("a") if not a.get("href")),
-        "formularios_sin_etiqueta": sum(
-            1
-            for entrada in soup.find_all("input")
-            if entrada.get("type", "text").lower() != "hidden"
-            and not entrada.get("id")
-            and not entrada.get("aria-label")
-            and not entrada.get("name")
-        ),
+        "formularios_sin_etiqueta": _contar_campos_sin_etiqueta(soup),
         "sin_idioma": soup.html is not None and not (soup.html.get("lang") or "").strip(),
         "sin_titulo": titulo is None or not titulo.get_text(strip=True),
         "sin_descripcion": descripcion is None or not (descripcion.get("content") or "").strip(),
@@ -109,7 +121,8 @@ def auditar_url(url: str, timeout: float | None = None) -> dict:
     para auditar sitios lentos. No sigue enlaces ni ejecuta JavaScript.
     """
     url = validar_url(url)
-    timeout = float(os.getenv("SCRAPER_TIMEOUT", "5")) if timeout is None else timeout
+    if timeout is None:
+        timeout = float(os.getenv("SCRAPER_TIMEOUT", TIMEOUT_POR_DEFECTO))
 
     inicio = time.perf_counter()
     try:
@@ -122,6 +135,11 @@ def auditar_url(url: str, timeout: float | None = None) -> dict:
         html = respuesta.text
         status = respuesta.status_code
         redirecciones = len(respuesta.history)
+    except requests.Timeout as exc:
+        raise RuntimeError(
+            f"La página no respondió en {timeout:g} s. Un sitio así es demasiado lento; "
+            "si quieres medirlo de todos modos, sube SCRAPER_TIMEOUT en el archivo .env."
+        ) from exc
     except requests.RequestException as exc:
         raise RuntimeError(f"No se pudo obtener la página: {exc}") from exc
     tiempo_carga = time.perf_counter() - inicio
@@ -155,32 +173,6 @@ def hallazgos_para(metricas: dict) -> list[str]:
             hallazgos.append(clave)
     if metricas.get("redirecciones", 0) > 1:
         hallazgos.append("redirecciones")
-    if metricas.get("tiempo_carga", 0) > 5:
+    if metricas.get("tiempo_carga", 0) >= UMBRAL_CARGA_LENTA:
         hallazgos.append("tiempo_carga")
     return hallazgos
-
-
-def etiquetas_para(metricas: dict) -> list[str]:
-    """Traduce los hallazgos a categorías de la ontología."""
-    tags = []
-    accesibilidad = (
-        metricas.get("img_sin_alt", 0) > 0
-        or metricas.get("formularios_sin_etiqueta", 0) > 0
-        or metricas.get("sin_idioma")
-    )
-    seo = (
-        metricas.get("errores_sintaxis", 0) > 0
-        or metricas.get("enlaces_sin_destino", 0) > 0
-        or metricas.get("sin_titulo")
-        or metricas.get("sin_descripcion")
-        or metricas.get("sin_canonical")
-    )
-    rendimiento = metricas.get("tiempo_carga", 0) > 5 or metricas.get("redirecciones", 0) > 1
-
-    if accesibilidad:
-        tags.append("Accesibilidad")
-    if seo:
-        tags.append("SEO")
-    if rendimiento:
-        tags.append("Rendimiento")
-    return tags or ["SEO"]

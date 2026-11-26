@@ -1,7 +1,8 @@
 import pytest
+import requests
 
 import core.scraper as scraper
-from core.scraper import etiquetas_para, hallazgos_para, validar_url
+from core.scraper import analizar_html, hallazgos_para, validar_url
 
 
 @pytest.mark.parametrize("url", ["", "ejemplo.com", "ftp://ejemplo.com", "http://localhost", "http://127.0.0.1"])
@@ -10,31 +11,53 @@ def test_urls_rechazadas(url):
         validar_url(url)
 
 
-def test_etiquetas_derivadas_de_metricas():
-    assert etiquetas_para({"img_sin_alt": 2, "errores_sintaxis": 0, "tiempo_carga": 1}) == ["Accesibilidad"]
-    assert etiquetas_para({"img_sin_alt": 0, "errores_sintaxis": 3, "tiempo_carga": 8}) == ["SEO", "Rendimiento"]
-    assert etiquetas_para({"img_sin_alt": 0, "errores_sintaxis": 0, "tiempo_carga": 1}) == ["SEO"]
-
-
 def test_idioma_no_declarado_es_accesibilidad_no_sintaxis():
     html = "<html><head><title>x</title><meta name='description' content='y'></head><body></body></html>"
-    metricas = scraper.analizar_html(html)
+    metricas = analizar_html(html)
 
     assert metricas["errores_sintaxis"] == 0
     assert metricas["sin_idioma"] is True
-    assert "sin_idioma" in hallazgos_para(metricas)
-    # Falta lang (accesibilidad) y canónica (SEO), pero no hay errores de marcado.
-    assert etiquetas_para(metricas) == ["Accesibilidad", "SEO"]
+    assert hallazgos_para(metricas) == ["sin_idioma", "sin_canonical"]
 
 
 def test_solo_cuenta_contenedores_sin_cerrar():
-    html = "<html lang='es'><body><div><p>hola</p></div></body></html>"
-    from bs4 import BeautifulSoup
+    assert scraper._contar_errores_sintaxis("<html lang='es'><body><div><span>hola</span></div></body></html>") == 0
+    assert scraper._contar_errores_sintaxis("<html lang='es'><body><div><span>hola</div></body></html>") == 1
 
-    assert scraper._contar_errores_sintaxis(BeautifulSoup(html, "html.parser"), html) == 0
 
-    roto = "<html lang='es'><body><div><p>hola</div></body></html>"
-    assert scraper._contar_errores_sintaxis(BeautifulSoup(roto, "html.parser"), roto) == 1
+def test_cierres_opcionales_de_html5_no_son_errores():
+    html = "<html lang=es><body><ul><li>a<li>b</ul><p>x<p>y</body></html>"
+    assert scraper._contar_errores_sintaxis(html) == 0
+
+
+def test_ignora_comentarios_y_scripts():
+    html = "<body><!-- <div> --><script>const s = '<div>';</script><div></div></body>"
+    assert scraper._contar_errores_sintaxis(html) == 0
+
+
+def test_alt_vacio_es_valido_pero_sin_alt_no():
+    html = "<html lang=es><img src=a alt=''><img src=b><img src=c alt='Logo'></html>"
+    assert analizar_html(html)["img_sin_alt"] == 1
+
+
+@pytest.mark.parametrize(
+    ("html", "esperado"),
+    [
+        ("<input name=q>", 1),  # tener name no es tener etiqueta
+        ("<label for=q>Buscar</label><input id=q name=q>", 0),
+        ("<label>Buscar <input name=q></label>", 0),
+        ("<input aria-label='Buscar'>", 0),
+        ("<input type=hidden name=t><input type=submit>", 0),
+        ("<textarea></textarea><select></select>", 2),
+    ],
+)
+def test_campos_sin_etiqueta(html, esperado):
+    assert analizar_html(f"<html lang=es><body>{html}</body></html>")["formularios_sin_etiqueta"] == esperado
+
+
+def test_carga_lenta_es_hallazgo_desde_3_segundos():
+    assert "tiempo_carga" not in hallazgos_para({"tiempo_carga": 2.9})
+    assert "tiempo_carga" in hallazgos_para({"tiempo_carga": 3.0})
 
 
 def test_auditar_url_con_respuesta_simulada(monkeypatch):
@@ -52,3 +75,19 @@ def test_auditar_url_con_respuesta_simulada(monkeypatch):
     assert metricas["errores_sintaxis"] == 0
     assert metricas["sin_idioma"] is False
     assert 0 <= metricas["tiempo_carga"] <= 10
+
+
+def test_timeout_por_defecto_y_mensaje_claro(monkeypatch):
+    recibido = {}
+
+    def lento(*args, **kwargs):
+        recibido["timeout"] = kwargs["timeout"]
+        raise requests.Timeout("sin respuesta")
+
+    monkeypatch.delenv("SCRAPER_TIMEOUT", raising=False)
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(scraper.requests, "get", lento)
+
+    with pytest.raises(RuntimeError, match="no respondió en 10 s"):
+        scraper.auditar_url("https://ejemplo.com")
+    assert recibido["timeout"] == 10.0

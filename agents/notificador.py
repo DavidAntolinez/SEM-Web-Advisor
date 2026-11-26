@@ -21,28 +21,35 @@ class Notificador(spade.agent.Agent):
             if not datos:
                 return
 
-            informe = construir_informe(
-                site=datos["url"],
-                metricas=datos["metricas"],
-                diagnostico=datos["diagnostico"],
-                recomendaciones=datos["recomendaciones"],
-                hallazgos=datos.get("hallazgos"),
-            )
+            audit_id = datos["audit_id"]
+            guardado = True
             try:
-                mongo.guardar_reporte(datos["audit_id"], informe)
-                mongo.marcar_completada(datos["audit_id"])
+                informe = construir_informe(
+                    site=datos["url"],
+                    metricas=datos["metricas"],
+                    diagnostico=datos["diagnostico"],
+                    recomendaciones=datos["recomendaciones"],
+                    hallazgos=datos.get("hallazgos"),
+                    audit_id=audit_id,
+                )
+                mongo.guardar_reporte(audit_id, informe)
+                mongo.marcar_completada(audit_id)
+                log.info("[Notificador] Informe JSON-LD guardado: %s", audit_id)
             except Exception as exc:
-                log.error("[Notificador] No se pudo guardar %s: %s", datos["audit_id"], exc)
-                return
+                guardado = False
+                log.exception("[Notificador] No se pudo guardar %s", audit_id)
+                try:
+                    mongo.marcar_error(audit_id, f"No se pudo guardar el informe: {exc}")
+                except Exception:
+                    log.error("[Notificador] MongoDB tampoco permitió marcar el error de %s", audit_id)
 
             await self.send(
                 crear_mensaje(
                     JID_EXPERTO,
                     KIND_CONFIRMACION,
-                    {"audit_id": datos["audit_id"], "guardado": True},
+                    {"audit_id": audit_id, "guardado": guardado},
                 )
             )
-            log.info("[Notificador] Informe JSON-LD guardado: %s", datos["audit_id"])
 
     async def setup(self):
         self.add_behaviour(self.Guardar())
