@@ -3,15 +3,47 @@ services:
     image: mongo:7
     container_name: sem_web_advisor_mongo
     restart: unless-stopped
+    environment:
+      # Sin esta variable, docker-entrypoint-initdb.d ejecuta el seed en la
+      # base "test" y la aplicación (que usa sem_web_advisor) se queda sin reglas.
+      - MONGO_INITDB_DATABASE=${MONGO_DB:-sem_web_advisor}
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
+      - ./db/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - semnet
+
+  xmpp:
+    image: ghcr.io/processone/ejabberd:latest
+    container_name: sem_web_advisor_xmpp
+    restart: unless-stopped
+    environment:
+      - EJABBERD_HOSTS=localhost
+      # CTL_ON_START se ejecuta en cada arranque; el prefijo '!' ignora el fallo
+      # si la cuenta ya existe, así el registro es idempotente.
+      - "CTL_ON_START=! register coordinador localhost ${XMPP_PASSWORD:-semweb2026} ; ! register semantico localhost ${XMPP_PASSWORD:-semweb2026} ; ! register diseno localhost ${XMPP_PASSWORD:-semweb2026} ; registered_users localhost"
+    ports:
+      - "5222:5222"
+      - "5280:5280"
+    healthcheck:
+      test: ["CMD-SHELL", "ejabberdctl status | grep -q 'is running'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - semnet
 
 volumes:
   mongo_data:
+
+networks:
+  semnet:
+    driver: bridge

@@ -1,0 +1,9 @@
+Validación de la ontología mantenimiento_web.owl
+==============================================
+Ruta: ontology/mantenimiento_web.owl
+Razonador: HermiT (owlready2 0.51)
+Inconsistencias detectadas: 0
+Clases declaradas: 14
+Clases tras inferencia: 14
+Individuos declarados: 36
+Individuos tras inferencia: 36

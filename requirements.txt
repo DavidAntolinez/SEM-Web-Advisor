@@ -12,5 +12,11 @@ rdflib>=7.0,<8.0
 pymongo>=4.6,<5.0
 python-dotenv>=1.0,<2.0
 
+# Análisis de CSS
+cssutils>=2.0,<3.0
+
+# Ontología
+owlready2>=0.47,<1.0
+
 # Pruebas
 pytest>=8.0,<9.0

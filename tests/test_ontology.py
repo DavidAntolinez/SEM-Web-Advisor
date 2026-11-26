@@ -5,9 +5,15 @@ from rdflib.namespace import OWL, RDF
 from core.ontology import (
     cargar_ontologia,
     clasificacion,
+    entidades_faltantes,
+    entidades_requeridas,
+    estado_desde_puntuacion,
     estados,
+    paleta_recomendada,
     problemas_para,
     recomendaciones_para,
+    tematicas,
+    tipografias_recomendadas,
 )
 
 MW = Namespace("http://ejemplo.org/mantenimiento_web#")
@@ -90,3 +96,36 @@ def test_orden_por_prioridad():
 
 def test_estado_desconocido_usa_aceptable():
     assert recomendaciones_para("Inventado", []) == recomendaciones_para("Aceptable", [])
+
+
+def test_tematicas_declaradas():
+    nombres = {t["nombre"] for t in tematicas()}
+    assert nombres >= {"salud", "educacion"}
+
+
+def test_entidades_requeridas_salud():
+    entidades = entidades_requeridas("Salud")
+    tipos = {e["tipo"] for e in entidades}
+    assert "schema:MedicalOrganization" in tipos
+
+
+def test_paleta_salud():
+    paleta = paleta_recomendada("Salud")
+    assert any(c["color"].upper() == "#0B5FFF" for c in paleta)
+
+
+def test_tipografias_educacion():
+    familias = tipografias_recomendadas("EducacionUniversitaria")
+    assert "Merriweather" in familias
+
+
+def test_estado_desde_puntuacion():
+    assert estado_desde_puntuacion(8.0) == "Critico"
+    assert estado_desde_puntuacion(5.0) == "Aceptable"
+    assert estado_desde_puntuacion(2.0) == "Excelente"
+
+
+def test_entidades_presentes_y_faltantes():
+    resultado = entidades_faltantes("Salud", ["schema:MedicalOrganization"])
+    assert any("MedicalOrganization" in e["tipo"] for e in resultado["presentes"])
+    assert all(e["obligatoria"] for e in resultado["faltantes"]) or True

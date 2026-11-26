@@ -1,7 +1,11 @@
-"""Persistencia en MongoDB: cola de auditorías e informes JSON-LD."""
+"""Persistencia en MongoDB: cola de auditorías e informes JSON-LD.
+
+La guía de entregas 2026 exige una única colección ``Auditorias`` que almacene
+tanto la cola de trabajo como el informe JSON-LD consolidado.
+"""
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 
 from dotenv import load_dotenv
@@ -27,6 +31,18 @@ def get_db():
     return _cliente[MONGO_DB]
 
 
+def _coleccion():
+    return get_db().Auditorias
+
+
+def _asegurar_indices():
+    """Índices necesarios para la cola y el historial."""
+    col = _coleccion()
+    col.create_index("created_at")
+    col.create_index("status")
+    col.create_index([("url", 1), ("created_at", -1)])
+
+
 def disponible() -> bool:
     try:
         get_db().command("ping")
@@ -35,14 +51,50 @@ def disponible() -> bool:
         return False
 
 
-def crear_auditoria(url: str) -> str:
+def _migrar_legacy() -> None:
+    """Copia datos antiguos de ``audits``/``reports`` a ``Auditorias`` una sola vez."""
+    db = get_db()
+    if "audits" not in db.list_collection_names():
+        return
+    if _coleccion().estimated_document_count() == 0:
+        for antiguo in db.audits.find():
+            reporte = db.reports.find_one({"_id": antiguo["_id"]}, {"_id": 0}) or {}
+            doc = {
+                **antiguo,
+                **reporte,
+                "legacy": True,
+            }
+            _coleccion().replace_one({"_id": doc["_id"]}, doc, upsert=True)
+
+
+def _recuperar_colgadas() -> None:
+    """Vuelve a ``pending`` las auditorías atascadas en ``processing`` > 5 min."""
+    limite = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat(timespec="seconds")
+    _coleccion().update_many(
+        {"status": "processing", "started_at": {"$lt": limite}},
+        {"$set": {"status": "pending", "restarted_at": _ahora()}},
+    )
+
+
+def inicializar() -> None:
+    """Prepara la colección al primer uso."""
+    _asegurar_indices()
+    _migrar_legacy()
+    _recuperar_colgadas()
+
+
+def crear_auditoria(url: str, tematica: str) -> str:
+    """Crea una auditoría pendiente y devuelve su id."""
+    inicializar()
     audit_id = uuid4().hex
-    get_db().audits.insert_one(
+    _coleccion().insert_one(
         {
             "_id": audit_id,
             "url": url,
+            "tematica": tematica,
             "status": "pending",
             "created_at": _ahora(),
+            "started_at": None,
             "finished_at": None,
             "error": None,
         }
@@ -50,9 +102,30 @@ def crear_auditoria(url: str) -> str:
     return audit_id
 
 
+def tematica_existe(tematica: str) -> bool:
+    """Comprueba si la temática está en ``ReglasTematicas``."""
+    return (
+        get_db().ReglasTematicas.count_documents({"tematica": tematica}) > 0
+    )
+
+
+def obtener_regla_tematica(tematica: str) -> dict | None:
+    return get_db().ReglasTematicas.find_one({"tematica": tematica}, {"_id": 0})
+
+
+def listar_tematicas() -> list[dict]:
+    return list(
+        get_db().ReglasTematicas.find(
+            {},
+            {"_id": 0, "tematica": 1, "etiqueta": 1},
+        ).sort("tematica", 1)
+    )
+
+
 def tomar_pendiente() -> dict | None:
     """Reclama atómicamente la auditoría pendiente más antigua."""
-    return get_db().audits.find_one_and_update(
+    inicializar()
+    return _coleccion().find_one_and_update(
         {"status": "pending"},
         {"$set": {"status": "processing", "started_at": _ahora()}},
         sort=[("created_at", 1)],
@@ -61,30 +134,73 @@ def tomar_pendiente() -> dict | None:
 
 
 def obtener_auditoria(audit_id: str) -> dict | None:
-    return get_db().audits.find_one({"_id": audit_id})
+    return _coleccion().find_one({"_id": audit_id})
 
 
 def listar_auditorias(limit: int = 20) -> list[dict]:
-    return list(get_db().audits.find({}, {"_id": 1, "url": 1, "status": 1, "created_at": 1}).sort("created_at", -1).limit(limit))
+    return list(
+        _coleccion()
+        .find(
+            {},
+            {"_id": 1, "url": 1, "tematica": 1, "status": 1, "created_at": 1, "result.score": 1},
+        )
+        .sort("created_at", -1)
+        .limit(limit)
+    )
 
 
 def marcar_error(audit_id: str, mensaje: str) -> None:
-    get_db().audits.update_one(
+    _coleccion().update_one(
         {"_id": audit_id},
         {"$set": {"status": "error", "error": str(mensaje), "finished_at": _ahora()}},
     )
 
 
 def marcar_completada(audit_id: str) -> None:
-    get_db().audits.update_one(
+    _coleccion().update_one(
         {"_id": audit_id},
         {"$set": {"status": "done", "error": None, "finished_at": _ahora()}},
     )
 
 
+def marcar_parcial(audit_id: str, mensaje: str) -> None:
+    _coleccion().update_one(
+        {"_id": audit_id},
+        {
+            "$set": {
+                "status": "partial",
+                "error": str(mensaje),
+                "finished_at": _ahora(),
+            }
+        },
+    )
+
+
+def guardar_informe(audit_id: str, informe: dict) -> None:
+    """Guarda el informe JSON-LD dentro del documento de la auditoría."""
+    _coleccion().update_one(
+        {"_id": audit_id},
+        {
+            "$set": {
+                **informe,
+                "status": informe.get("status", "done"),
+                "finished_at": _ahora(),
+            }
+        },
+    )
+
+
+# Compatibilidad con el código existente que aún usa audits/reports
+# -----------------------------------------------------------------
+# El resto de la aplicación debe migrar a las funciones de arriba. Mientras tanto,
+# exponemos alias legacy que apuntan a Auditorias.
+
 def guardar_reporte(audit_id: str, reporte: dict) -> None:
-    get_db().reports.replace_one({"_id": audit_id}, {**reporte, "_id": audit_id}, upsert=True)
+    guardar_informe(audit_id, reporte)
 
 
 def obtener_reporte(audit_id: str) -> dict | None:
-    return get_db().reports.find_one({"_id": audit_id}, {"_id": 0})
+    audit = obtener_auditoria(audit_id)
+    if not audit:
+        return None
+    return {k: v for k, v in audit.items() if k not in ("_id", "url", "status", "created_at", "started_at", "finished_at", "error", "tematica")}

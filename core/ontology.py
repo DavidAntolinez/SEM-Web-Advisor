@@ -112,6 +112,146 @@ def _sugeridas_por_estado(estado: str) -> list[dict]:
     ]
 
 
+# Consultas para el análisis por temática (Salud, Educación Universitaria)
+_SPARQL_TEMATICAS = _PREFIJOS + """
+SELECT ?t ?nombre WHERE {
+  ?t a mw:Tematica ;
+     mw:nombreTematica ?nombre .
+}
+"""
+
+_SPARQL_ENTIDADES_REQUERIDAS = _PREFIJOS + """
+SELECT ?ent ?tipo ?obligatoria WHERE {
+  ?regla a mw:ReglaTematica ;
+         mw:aplicaTematica ?t ;
+         mw:requiereEntidad ?ent .
+  ?ent mw:tipoSchema ?tipo ;
+       mw:obligatoria ?obligatoria .
+}
+"""
+
+_SPARQL_PALETA = _PREFIJOS + """
+SELECT ?color ?uso WHERE {
+  ?regla a mw:ReglaTematica ;
+         mw:aplicaTematica ?t ;
+         mw:tienePaleta ?p .
+  ?p mw:codigoHex ?color ;
+     mw:usoColor ?uso .
+}
+"""
+
+_SPARQL_TIPOGRAFIAS = _PREFIJOS + """
+SELECT ?familia WHERE {
+  ?regla a mw:ReglaTematica ;
+         mw:aplicaTematica ?t ;
+         mw:tieneTipografia ?f .
+  ?f mw:familiaFuente ?familia .
+}
+"""
+
+_SPARQL_CRITERIO = _PREFIJOS + """
+SELECT ?umbral WHERE {
+  ?regla a mw:ReglaTematica ;
+         mw:aplicaTematica ?t ;
+         mw:tieneCriterio ?c .
+  ?c mw:umbral ?umbral .
+}
+"""
+
+
+def tematicas() -> list[dict]:
+    """Temáticas declaradas en la ontología."""
+    return sorted(
+        (
+            {"id": _nombre_local(t), "nombre": str(nombre)}
+            for t, nombre in cargar_ontologia().query(_SPARQL_TEMATICAS)
+        ),
+        key=lambda x: x["nombre"],
+    )
+
+
+def _info_tematica(tematica_id: str) -> dict:
+    grafo = cargar_ontologia()
+    nombre = str(grafo.value(MW[tematica_id], MW.nombreTematica) or tematica_id)
+    return {"id": tematica_id, "nombre": nombre}
+
+
+def entidades_requeridas(tematica_id: str) -> list[dict]:
+    """Entidades que la temática espera encontrar en los metadatos."""
+    grafo = cargar_ontologia()
+    return [
+        {
+            "id": _nombre_local(ent),
+            "tipo": str(tipo),
+            "obligatoria": bool(obligatoria),
+        }
+        for ent, tipo, obligatoria in grafo.query(
+            _SPARQL_ENTIDADES_REQUERIDAS, initBindings={"t": MW[tematica_id]}
+        )
+    ]
+
+
+def paleta_recomendada(tematica_id: str) -> list[dict]:
+    """Colores hex de la paleta recomendada para la temática."""
+    grafo = cargar_ontologia()
+    return [
+        {"color": str(color), "uso": str(uso)}
+        for color, uso in grafo.query(
+            _SPARQL_PALETA, initBindings={"t": MW[tematica_id]}
+        )
+    ]
+
+
+def tipografias_recomendadas(tematica_id: str) -> list[str]:
+    """Familias tipográficas recomendadas para la temática."""
+    grafo = cargar_ontologia()
+    return sorted(
+        {str(familia) for familia, in grafo.query(_SPARQL_TIPOGRAFIAS, initBindings={"t": MW[tematica_id]})}
+    )
+
+
+def criterio_diseno(tematica_id: str) -> dict:
+    """Umbrales de diseño asociados a la temática."""
+    grafo = cargar_ontologia()
+    umbrales = [float(u) for u, in grafo.query(_SPARQL_CRITERIO, initBindings={"t": MW[tematica_id]})]
+    return {"distanciaColorMax": umbrales[0] if umbrales else 0.18}
+
+
+def estado_desde_puntuacion(score: float) -> str:
+    """Mapea un índice 0-10 al estado ontológico."""
+    if score >= 6.5:
+        return "Critico"
+    if score >= 3.5:
+        return "Aceptable"
+    return "Excelente"
+
+
+def _normalizar_tipo(tipo: str) -> str:
+    """Normaliza un tipo Schema.org para compararlo (minúsculas, sin prefijo)."""
+    return (
+        str(tipo)
+        .strip()
+        .lower()
+        .replace("https://schema.org/", "")
+        .replace("http://schema.org/", "")
+        .replace("schema:", "")
+    )
+
+
+def entidades_faltantes(tematica_id: str, tipos_detectados: list[str]) -> dict:
+    """Cruza los tipos detectados con los requeridos por la temática."""
+    requeridas = entidades_requeridas(tematica_id)
+    detectados = {_normalizar_tipo(t) for t in tipos_detectados}
+    presentes = []
+    faltantes = []
+    for ent in requeridas:
+        if _normalizar_tipo(ent["tipo"]) in detectados:
+            presentes.append(ent)
+        else:
+            faltantes.append(ent)
+    return {"presentes": presentes, "faltantes": faltantes}
+
+
 def recomendaciones_para(estado: str, hallazgos: list[str] | None = None) -> list[dict]:
     """
     Devuelve las recomendaciones de la ontología para un diagnóstico.

@@ -1,0 +1,45 @@
+﻿Evidencia de la Entrega 1
+=========================
+
+Verificación ejecutada el 26/11/2026 sobre un arranque limpio:
+`docker compose down -v && docker compose up -d`.
+
+1. Contenedores
+---------------
+NAME                    IMAGE                                STATUS
+sem_web_advisor_mongo   mongo:7                              Up (healthy)
+sem_web_advisor_xmpp    ghcr.io/processone/ejabberd:latest   Up (healthy)
+
+2. Cuentas XMPP (ejabberdctl registered_users localhost)
+---------------------------------------------------------
+coordinador
+diseno
+semantico
+
+3. Colección ReglasTematicas
+----------------------------
+[{"tematica":"salud","etiqueta":"Salud y clínicas"},
+ {"tematica":"educacion","etiqueta":"Educación universitaria"}]
+
+Documentos: 2.
+
+4. Validación de la ontología con HermiT
+----------------------------------------
+Razonador: HermiT (owlready2 0.51)
+Inconsistencias detectadas: 0
+Clases declaradas: 14
+Individuos declarados: 36
+Véase docs/evidencia/hermit.txt.
+
+5. Pruebas automatizadas
+------------------------
+pytest: 60 pruebas superadas.
+
+6. Trazabilidad con la lista de chequeo
+---------------------------------------
+[x] docker compose up -d levanta MongoDB y XMPP sin errores.
+[x] Existen 3 JID activos: coordinador@localhost, semantico@localhost, diseno@localhost.
+[x] El archivo .owl abre sin inconsistencias con el razonador HermiT.
+[x] La ontología modela dos temáticas: Salud y Educación Universitaria.
+[x] ReglasTematicas contiene 2 documentos con paletas, tipografías, entidades y umbrales.
+[x] db/mongo-init.js puebla las reglas al crear el contenedor de base de datos.

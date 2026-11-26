@@ -1,23 +1,29 @@
 # SEM-Web-Advisor
 
-Sistema inteligente de mantenimiento web semántico (proyecto final — MVP).
+Sistema inteligente de mantenimiento web semántico (proyecto final — adaptación a la Guía de entregas 2026).
 
-Convierte métricas técnicas de una página web en un diagnóstico y recomendaciones comprensibles, combinando **ontología**, **lógica difusa**, **agentes SPADE** y **JSON-LD**.
+Convierte métricas técnicas, metadatos semánticos y estilos de una página web en un diagnóstico y recomendaciones comprensibles, combinando **ontología**, **lógica difusa**, **agentes SPADE**, **JSON-LD**, **Express** y **Angular**.
+
+> **Guía vigente:** Guía de entregas 2026 (tres entregas 10 % / 15 % / 25 %). El plan de elaboración completo está en [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md).
 
 ## Arquitectura
 
 ```
-Flask (POST /api/audit) ──> MongoDB.audits {status: pending}
-                                   │ (CyclicBehaviour)
-                                   ▼
-Analista (scraping) ── ACL inform(metricas) ──> Experto (fuzzy + ontología)
-                                                     │ ACL inform(diagnostico)
-                                                     ▼
-                                                Notificador ──> MongoDB.reports (JSON-LD)
-Dashboard (Jinja + fetch) <── /api/audit/<id> ── Flask
+Angular ──> Express /api/* ──> AgenteGateway (Flask interno)
+                                      │
+                                      ▼
+                            MongoDB.Auditorias {status: pending}
+                                      │ (CyclicBehaviour)
+                                      ▼
+                              coordinador (SPADE/XMPP)
+                                ├── request → semantico (HTML, JSON-LD/OG/RDFa, ontología)
+                                └── request → diseno    (CSS, paleta, tipografía, difusa)
+                                      │ inform (paralelo, timeout)
+                                      ▼
+                            MongoDB.Auditorias (JSON-LD consolidado)
 ```
 
-Flask es síncrono y SPADE asíncrono, por eso se usa MongoDB como cola entre la interfaz y los agentes. Los tres agentes sí se comunican entre sí con mensajes ACL/FIPA, y el Notificador confirma al Experto cada informe guardado.
+El núcleo Python (scraper, ontología, difusa, agentes SPADE) se conserva. Flask pasa a ser el *endpoint interno del AgenteGateway*; Express añade la API pública y Angular la interfaz. El servidor XMPP real corre en Docker (ejabberd) con los JID `coordinador@localhost`, `semantico@localhost` y `diseno@localhost`. El contenedor `agents` ejecuta dos procesos (API HTTP + SPADE) porque `spade.run()` es bloqueante.
 
 ## Cómo se decide la recomendación
 
@@ -37,13 +43,16 @@ Flask es síncrono y SPADE asíncrono, por eso se usa MongoDB como cola entre la
 ## Estructura
 
 ```
-ontology/mantenimiento_web.owl   Ontología (importable en Protégé)
+ontology/mantenimiento_web.owl   Ontología (Protégé) con temáticas y criterios de diseño
+ontology/validar_owl.py          Validación con HermiT
 core/                            scraper, lógica difusa, consulta RDF, JSON-LD
 agents/                          Analista, Experto, Notificador y lanzador SPADE
-db/mongo.py                      Cola de auditorías e informes
-app/                             Interfaz Flask + Jinja
+db/mongo.py                      Cola de auditorías e informes (colección Auditorias)
+db/mongo-init.js                 Seed de ReglasTematicas
+app/                             Interfaz Flask + Jinja (se retirará en la Entrega 3)
 tests/                           Pruebas unitarias
-docs/manual_usuario.md           Manual de usuario (solo capturas)
+docs/PLAN_DE_TRABAJO.md          Plan de elaboración completo
+docs/ESTADO.md                   Estado y evidencias
 ```
 
 ## Instalación
@@ -71,30 +80,42 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 | Terminal | Linux / macOS | Windows (PowerShell) |
 |---|---|---|
-| 1 · MongoDB | `docker compose up -d` | `docker compose up -d` |
-| 2 · Agentes (modo recomendado) | `python -m agents.launcher --embedded` | igual |
+| 1 · Infraestructura | `docker compose up -d` | igual |
+| 2 · Agentes | `python -m agents.launcher` | igual |
 | 3 · Web | `flask --app app run` | igual |
 
 Luego abre <http://127.0.0.1:5000>.
 
-**Modo alternativo** (para ver los mensajes ACL con detalle): terminal 2 con `spade run` y terminal 3 con `python -m agents.launcher`. No usar ambos modos a la vez (puerto 5222).
+`docker compose up -d` levanta **MongoDB** (con el seed de `ReglasTematicas`) y **ejabberd** con las cuentas `coordinador@localhost`, `semantico@localhost` y `diseno@localhost`. El registro de usuarios es idempotente mediante `CTL_ON_START`.
 
-**Plan B si el servidor embebido falla** (Windows o Linux):
-
-```bash
-docker run -d -p 5222:5222 -p 5280:5280 --name prosody prosody/prosody
-python -m agents.launcher
-```
-
-Puertos usados: 5222/5269/9090 (XMPP), 27017 (Mongo), 5000 (Flask).
+Puertos usados: 5222/5280 (XMPP), 27017 (Mongo), 5000 (Flask).
 
 Para sitios lentos, aumenta `SCRAPER_TIMEOUT` en `.env` (por defecto 10 s) y reinicia los agentes. Si una auditoría falla, el dashboard muestra el motivo y un enlace para volver a intentarlo.
+
+### Verificar la infraestructura
+
+```bash
+docker compose ps
+docker compose exec xmpp ejabberdctl registered_users localhost
+docker compose exec mongo mongosh --quiet sem_web_advisor \
+  --eval "db.ReglasTematicas.countDocuments()"
+```
+
+La segunda orden debe listar `coordinador`, `semantico` y `diseno`; la tercera debe devolver `2`.
 
 ## Pruebas
 
 ```bash
 pytest
 ```
+
+## Validación de la ontología
+
+```bash
+python ontology/validar_owl.py
+```
+
+Ejecuta HermiT con `owlready2` y escribe la evidencia en `docs/evidencia/hermit.txt` (requiere Java).
 
 ## API
 
@@ -106,15 +127,34 @@ pytest
 | `GET` | `/historial` | Auditorías anteriores |
 | `GET` | `/api/health` | Comprueba conexión con MongoDB |
 
-## Rúbrica cubierta
+## Trazabilidad con la Guía de entregas 2026
+
+### Entrega 1 — completa
 
 | Criterio | Dónde está |
 |---|---|
-| Ontología (20 %) | `ontology/mantenimiento_web.owl` (clases disjuntas, `EstadoSitio` enumerada, `Problema` → `seResuelveCon` → `Recomendacion` con su inversa `resuelve`, propiedades funcionales; consistente con HermiT), `core/ontology.py` (consultas SPARQL) |
-| Lógica difusa (20 %) | `core/fuzzy.py` (6 reglas, 2 entradas, 1 salida; conjuntos complementarios) |
-| Multiagentes (20 %) | `agents/` (mensajes ACL `inform` con ontology/language/kind: métricas → diagnóstico → confirmación) |
-| Base de datos (20 %) | `db/mongo.py`, `core/jsonld.py` (documentos con `@context`, `@id` y enlaces `mw:tieneEstado` / `mw:detectaProblema` a la ontología) |
-| Interfaz (20 %) | `app/` (dashboard con veredicto y explicación semántica) |
+| Orquestación Docker (Mongo + XMPP) | `docker-compose.yml` (Mongo 7 y ejabberd, ambos con healthcheck) |
+| 3 cuentas JID | `coordinador@localhost`, `semantico@localhost`, `diseno@localhost`, registradas con `CTL_ON_START` |
+| Ontología válida y con 2 temáticas | `ontology/mantenimiento_web.owl` v2.0 (Salud y Educación Universitaria), validada con HermiT (`ontology/validar_owl.py`) |
+| `ReglasTematicas` con 2 documentos | `db/mongo-init.js` (paletas, tipografías, entidades y umbrales) |
+| Script de inicialización | `db/mongo-init.js` montado en `docker-entrypoint-initdb.d` |
+
+Evidencia: [`docs/evidencia/entrega1.txt`](docs/evidencia/entrega1.txt) y [`docs/evidencia/hermit.txt`](docs/evidencia/hermit.txt).
+
+### Entrega 2 — pendiente
+
+- Agentes `coordinador`, `semantico`, `diseno` con `request`/`inform` en paralelo y timeout.
+- Extracción de JSON-LD, Open Graph y RDFa; cruce de entidades contra la ontología.
+- Difusa de paleta y tipografía → Apropiado/Aceptable/Inadecuado.
+- Endpoint interno del AgenteGateway y contenedor `agents`.
+
+### Entrega 3 — pendiente
+
+- Express (`gateway/`) con `/api/auditar` y `/api/auditorias`.
+- Angular (`frontend/`) con formulario, gauge, semáforo, entidades faltantes e historial.
+- Compose final de 5 contenedores y demo con dos páginas.
+
+Plan detallado: [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md). Estado: [`docs/ESTADO.md`](docs/ESTADO.md).
 
 ## Documentación
 
