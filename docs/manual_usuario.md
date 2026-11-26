@@ -147,6 +147,7 @@ Para verlo con MongoDB Compass: conecta a `mongodb://localhost:27017`, abre la b
 | El dashboard se queda en «procesando» | Los agentes no están arrancados o no hay XMPP | Arranca `python -m agents.launcher --embedded` |
 | Error de puerto 5222 | Ya hay un servidor XMPP o `spade run` abierto | Cierra el otro proceso o usa solo un modo |
 | «No se pudo obtener la página» | Timeout, 404 o sitio que bloquea bots | Prueba con otro sitio público; si es lento, sube `SCRAPER_TIMEOUT` en `.env` (por defecto 10) a 15 o 20 y reinicia los agentes |
+| «El certificado SSL del sitio no es válido o está incompleto» | El servidor no envía la cadena de certificados completa | El sistema reintenta sin verificar y muestra un aviso de seguridad en el dashboard. Si prefieres que falle, pon `SCRAPER_SSL_FALLBACK=0` en `.env` |
 | «No se permite auditar localhost» | URL privada o local | Usa una URL pública |
 | PowerShell no activa el entorno | Política de ejecución | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` |
 | El firewall de Windows pregunta | Primera conexión de Python/Docker | Permite el acceso en la red privada |

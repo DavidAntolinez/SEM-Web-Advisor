@@ -42,7 +42,7 @@ sem_web_advisor_xmpp    ghcr.io/processone/ejabberd:latest   Up (healthy)   0.0.
 ## Pruebas
 
 ```
-pytest → 60 passed
+pytest → 71 passed
 ```
 
 ## Qué sigue (Entregas 2 y 3)

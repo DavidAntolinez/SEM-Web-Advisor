@@ -33,6 +33,8 @@ CLAVES_METRICAS = (
     "sin_titulo",
     "sin_descripcion",
     "sin_canonical",
+    "ssl_invalido",
+    "ssl_verificado",
 )
 
 

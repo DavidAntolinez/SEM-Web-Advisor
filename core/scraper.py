@@ -114,34 +114,74 @@ def analizar_html(html: str) -> dict:
     }
 
 
+def _verificar_ssl() -> bool:
+    """La verificación TLS está activa salvo que se desactive explícitamente."""
+    valor = os.getenv("SCRAPER_VERIFY_SSL", "1").strip().lower()
+    return valor not in {"0", "false", "no", "off"}
+
+
+def _permitir_fallback_ssl() -> bool:
+    """Si el certificado falla, ¿se reintenta sin verificar y se avisa?"""
+    valor = os.getenv("SCRAPER_SSL_FALLBACK", "1").strip().lower()
+    return valor not in {"0", "false", "no", "off"}
+
+
 def auditar_url(url: str, timeout: float | None = None) -> dict:
     """Descarga una única URL y devuelve las métricas usadas por el motor difuso.
 
-    El tiempo de espera se puede subir con la variable SCRAPER_TIMEOUT (segundos)
-    para auditar sitios lentos. No sigue enlaces ni ejecuta JavaScript.
+    Si el certificado TLS falla, por defecto se reintenta sin verificación para
+    no perder la auditoría, pero el resultado se marca con ``ssl_invalido`` y la
+    interfaz muestra un aviso. Se puede desactivar con ``SCRAPER_SSL_FALLBACK=0``.
     """
     url = validar_url(url)
     if timeout is None:
         timeout = float(os.getenv("SCRAPER_TIMEOUT", TIMEOUT_POR_DEFECTO))
 
-    inicio = time.perf_counter()
-    try:
-        respuesta = requests.get(
+    verificar_inicial = _verificar_ssl()
+    ssl_invalido = False
+
+    def descargar(verificar: bool):
+        return requests.get(
             url,
             timeout=timeout,
             headers={"User-Agent": USER_AGENT},
             allow_redirects=True,
+            verify=verificar,
         )
-        html = respuesta.text
-        status = respuesta.status_code
-        redirecciones = len(respuesta.history)
-    except requests.Timeout as exc:
-        raise RuntimeError(
+
+    def error_timeout(_exc):
+        return RuntimeError(
             f"La página no respondió en {timeout:g} s. Un sitio así es demasiado lento; "
             "si quieres medirlo de todos modos, sube SCRAPER_TIMEOUT en el archivo .env."
-        ) from exc
+        )
+
+    inicio = time.perf_counter()
+    try:
+        respuesta = descargar(verificar_inicial)
+    except requests.Timeout as exc:
+        raise error_timeout(exc) from exc
+    except requests.exceptions.SSLError as exc:
+        if not _permitir_fallback_ssl():
+            raise RuntimeError(
+                "El certificado SSL del sitio no es válido o está incompleto. "
+                "El reintento sin verificación está desactivado (SCRAPER_SSL_FALLBACK=0). "
+                "Prueba con otra URL o activa el reintento solo si confías en el sitio."
+            ) from exc
+        ssl_invalido = True
+        try:
+            respuesta = descargar(False)
+        except requests.Timeout as exc2:
+            raise error_timeout(exc2) from exc2
+        except requests.RequestException as exc2:
+            raise RuntimeError(
+                f"No se pudo obtener la página ni siquiera sin verificar el certificado: {exc2}"
+            ) from exc2
     except requests.RequestException as exc:
         raise RuntimeError(f"No se pudo obtener la página: {exc}") from exc
+
+    html = respuesta.text
+    status = respuesta.status_code
+    redirecciones = len(respuesta.history)
     tiempo_carga = time.perf_counter() - inicio
 
     if status >= 400:
@@ -153,6 +193,8 @@ def auditar_url(url: str, timeout: float | None = None) -> dict:
         "http_status": status,
         "tamano_html": len(html),
         "redirecciones": redirecciones,
+        "ssl_invalido": ssl_invalido,
+        "ssl_verificado": verificar_inicial and not ssl_invalido,
         **analizar_html(html),
     }
 
@@ -171,6 +213,8 @@ def hallazgos_para(metricas: dict) -> list[str]:
     for clave in ("sin_idioma", "sin_titulo", "sin_descripcion", "sin_canonical"):
         if metricas.get(clave):
             hallazgos.append(clave)
+    if metricas.get("ssl_invalido"):
+        hallazgos.append("certificado_ssl")
     if metricas.get("redirecciones", 0) > 1:
         hallazgos.append("redirecciones")
     if metricas.get("tiempo_carga", 0) >= UMBRAL_CARGA_LENTA:

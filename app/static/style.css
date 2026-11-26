@@ -92,6 +92,17 @@ button:hover { filter: brightness(1.08); }
   background: rgba(255, 107, 107, .12);
 }
 
+.aviso-ssl {
+  margin: 1rem 0;
+  padding: .85rem 1rem;
+  border-radius: 8px;
+  border-left: 4px solid var(--preventivo);
+  background: rgba(255, 192, 120, .12);
+  color: var(--texto);
+}
+
+.aviso-ssl strong { color: var(--preventivo); }
+
 .reglas { margin-top: 2rem; color: var(--suave); }
 .reglas summary { cursor: pointer; font-weight: 600; }
 .reglas li { margin: .3rem 0; }

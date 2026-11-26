@@ -41,6 +41,11 @@
     <rdfs:label xml:lang="es">Rendimiento</rdfs:label>
   </owl:Class>
 
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#Seguridad">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#BuenasPracticas"/>
+    <rdfs:label xml:lang="es">Seguridad</rdfs:label>
+  </owl:Class>
+
   <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#EstadoSitio">
     <rdfs:label xml:lang="es">Estado del sitio</rdfs:label>
     <rdfs:comment xml:lang="es">Clase enumerada: un sitio solo puede estar Crítico, Aceptable o Excelente.</rdfs:comment>
@@ -532,6 +537,14 @@
     <mw:seResuelveCon rdf:resource="http://ejemplo.org/mantenimiento_web#ReducirRedirecciones"/>
   </owl:NamedIndividual>
 
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#CertificadoInvalido">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Problema"/>
+    <rdfs:label xml:lang="es">Certificado SSL no válido o incompleto</rdfs:label>
+    <mw:codigoHallazgo>certificado_ssl</mw:codigoHallazgo>
+    <mw:afectaA rdf:resource="http://ejemplo.org/mantenimiento_web#Seguridad"/>
+    <mw:seResuelveCon rdf:resource="http://ejemplo.org/mantenimiento_web#RenovarCertificado"/>
+  </owl:NamedIndividual>
+
   <!-- ==================== RECOMENDACIONES ==================== -->
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#AgregarAlt">
@@ -541,6 +554,15 @@
     <mw:descripcion>Las imágenes sin el atributo alt no pueden ser interpretadas por lectores de pantalla y pierden contexto en buscadores. Si una imagen es solo decorativa, usa alt="" para que se ignore.</mw:descripcion>
     <mw:prioridad>Alta</mw:prioridad>
     <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Accesibilidad"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#RenovarCertificado">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">RenovarCertificado</rdfs:label>
+    <mw:titulo>Renovar o completar el certificado SSL</mw:titulo>
+    <mw:descripcion>El navegador no pudo validar la cadena de certificados del sitio. Instala el certificado intermedio que falta o renueva el certificado; mientras tanto, el informe se obtuvo sin verificación TLS y debe interpretarse con cautela.</mw:descripcion>
+    <mw:prioridad>Alta</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Seguridad"/>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EtiquetarCampos">

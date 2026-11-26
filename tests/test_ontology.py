@@ -28,6 +28,7 @@ CODIGOS = [
     "sin_canonical",
     "tiempo_carga",
     "redirecciones",
+    "certificado_ssl",
 ]
 
 
@@ -40,7 +41,12 @@ def test_estados_del_sitio():
 
 
 def test_jerarquia_de_buenas_practicas():
-    assert {c["id"] for c in clasificacion()} == {"SEO", "Accesibilidad", "Rendimiento"}
+    assert {c["id"] for c in clasificacion()} == {
+        "SEO",
+        "Accesibilidad",
+        "Rendimiento",
+        "Seguridad",
+    }
 
 
 def test_relaciones_logicas_declaradas():
@@ -73,6 +79,14 @@ def test_solo_se_recomienda_lo_que_se_detecto():
     recomendaciones = recomendaciones_para("Aceptable", ["errores_sintaxis", "img_sin_alt"])
     assert {r["id"] for r in recomendaciones} == {"CorregirHTML", "AgregarAlt"}
     assert "AnadirLang" not in {r["id"] for r in recomendaciones}
+
+
+def test_certificado_ssl_es_un_problema_de_seguridad():
+    recomendaciones = recomendaciones_para("Aceptable", ["certificado_ssl"])
+
+    assert [r["id"] for r in recomendaciones] == ["RenovarCertificado"]
+    assert recomendaciones[0]["categoria"] == "Seguridad"
+    assert recomendaciones[0]["prioridad"] == "Alta"
 
 
 def test_titulo_y_descripcion_comparten_solucion():

@@ -27,13 +27,13 @@ Documentos: 2.
 ----------------------------------------
 Razonador: HermiT (owlready2 0.51)
 Inconsistencias detectadas: 0
-Clases declaradas: 14
-Individuos declarados: 36
+Clases declaradas: 15
+Individuos declarados: 38
 Véase docs/evidencia/hermit.txt.
 
 5. Pruebas automatizadas
 ------------------------
-pytest: 60 pruebas superadas.
+pytest: 71 pruebas superadas.
 
 6. Trazabilidad con la lista de chequeo
 ---------------------------------------

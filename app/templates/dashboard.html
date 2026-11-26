@@ -19,6 +19,7 @@
   </div>
 
   <p id="explicacion" class="explicacion"></p>
+  <div id="aviso-ssl" class="aviso-ssl" role="alert" hidden></div>
 
   <div class="rejilla metricas">
     <article class="tarjeta metrica"><span>Tiempo de carga</span><strong id="tiempo">—</strong></article>
@@ -63,6 +64,19 @@ function mostrarInforme(report) {
   texto("nivel", resultado.level);
   texto("explicacion", resultado.explanation);
   ponerInsignia(resultado.status);
+
+  const avisos = resultado.warnings || [];
+  const panelAviso = document.getElementById("aviso-ssl");
+  if (avisos.length) {
+    panelAviso.replaceChildren();
+    const titulo = document.createElement("strong");
+    titulo.textContent = "Aviso de seguridad: ";
+    panelAviso.append(titulo, document.createTextNode(avisos.join(" ")));
+    panelAviso.hidden = false;
+  } else {
+    panelAviso.hidden = true;
+  }
+
   texto("tiempo", report.metrics.loadTimeSeconds + " s");
   texto("errores", String(report.metrics.syntaxErrors));
   texto("imagenes", String(report.metrics.imagesWithoutAlt));
@@ -147,7 +161,7 @@ async function actualizar() {
     if (datos.status === "error") {
       mostrarError(
         datos.error,
-        "Si el sitio no respondió a tiempo, puedes aumentar SCRAPER_TIMEOUT en el archivo .env y reiniciar los agentes. Si no, prueba con otra URL pública."
+        "Puede ser un certificado SSL inválido, un timeout o un bloqueo del sitio. Revisa el motivo; si es un sitio lento, sube SCRAPER_TIMEOUT en el archivo .env y reinicia los agentes."
       );
       return true;
     }

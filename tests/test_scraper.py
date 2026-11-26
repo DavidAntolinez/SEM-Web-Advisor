@@ -91,3 +91,81 @@ def test_timeout_por_defecto_y_mensaje_claro(monkeypatch):
     with pytest.raises(RuntimeError, match="no respondió en 10 s"):
         scraper.auditar_url("https://ejemplo.com")
     assert recibido["timeout"] == 10.0
+
+
+class _RespuestaOk:
+    status_code = 200
+    history = []
+    text = "<html lang='es'><head><title>ok</title></head><body></body></html>"
+
+
+def _capturar_get(monkeypatch):
+    recibido = {}
+
+    def falso_get(*args, **kwargs):
+        recibido.update(kwargs)
+        return _RespuestaOk()
+
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(scraper.requests, "get", falso_get)
+    return recibido
+
+
+def test_ssl_activo_por_defecto(monkeypatch):
+    monkeypatch.delenv("SCRAPER_VERIFY_SSL", raising=False)
+    recibido = _capturar_get(monkeypatch)
+
+    metricas = scraper.auditar_url("https://ejemplo.com")
+
+    assert recibido["verify"] is True
+    assert metricas["ssl_invalido"] is False
+    assert metricas["ssl_verificado"] is True
+
+
+@pytest.mark.parametrize("valor", ["0", "false", "no", "off", "FALSE"])
+def test_ssl_se_puede_desactivar_explicitamente(monkeypatch, valor):
+    monkeypatch.setenv("SCRAPER_VERIFY_SSL", valor)
+    recibido = _capturar_get(monkeypatch)
+
+    metricas = scraper.auditar_url("https://ejemplo.com")
+
+    assert recibido["verify"] is False
+    assert metricas["ssl_invalido"] is False
+    assert metricas["ssl_verificado"] is False
+
+
+def test_ssl_invalido_reintenta_sin_verificar_y_avisa(monkeypatch):
+    llamadas = []
+
+    def falso_get(*args, **kwargs):
+        llamadas.append(kwargs["verify"])
+        if kwargs["verify"]:
+            raise requests.exceptions.SSLError("certificate verify failed")
+        return _RespuestaOk()
+
+    monkeypatch.delenv("SCRAPER_SSL_FALLBACK", raising=False)
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(scraper.requests, "get", falso_get)
+
+    metricas = scraper.auditar_url("https://ejemplo.com")
+
+    assert llamadas == [True, False]
+    assert metricas["ssl_invalido"] is True
+    assert metricas["ssl_verificado"] is False
+    assert "certificado_ssl" in scraper.hallazgos_para(metricas)
+
+
+def test_error_ssl_con_reintento_desactivado(monkeypatch):
+    llamadas = []
+
+    def fallo_ssl(*args, **kwargs):
+        llamadas.append(kwargs["verify"])
+        raise requests.exceptions.SSLError("certificate verify failed")
+
+    monkeypatch.setenv("SCRAPER_SSL_FALLBACK", "0")
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(scraper.requests, "get", fallo_ssl)
+
+    with pytest.raises(RuntimeError, match="certificado SSL"):
+        scraper.auditar_url("https://ejemplo.com")
+    assert llamadas == [True]

@@ -56,3 +56,34 @@ def test_informe_enlaza_con_la_ontologia():
     assert set(recs) == {"mw:CorregirHTML", "mw:AgregarAlt", "mw:AnadirLang"}
     assert recs["mw:AgregarAlt"]["mw:resuelve"] == [{"@id": "mw:ImagenSinAlt"}]
     assert recs["mw:AgregarAlt"]["mw:aplicaA"] == {"@id": "mw:Accesibilidad"}
+
+
+def test_informe_avisa_si_el_certificado_ssl_falla():
+    metricas = {
+        "tiempo_carga": 1.0,
+        "errores_sintaxis": 0,
+        "img_sin_alt": 0,
+        "http_status": 200,
+        "ssl_invalido": True,
+        "ssl_verificado": False,
+    }
+    diagnostico = evaluar(metricas["tiempo_carga"], metricas["errores_sintaxis"])
+    recomendaciones = recomendaciones_para(diagnostico["estado"], ["certificado_ssl"])
+    informe = construir_informe(
+        "https://ejemplo.com",
+        metricas,
+        diagnostico,
+        recomendaciones,
+        "2026-01-01T00:00:00+00:00",
+        hallazgos=["certificado_ssl"],
+        audit_id="ssl123",
+    )
+
+    assert informe["metrics"]["sslInvalid"] is True
+    assert informe["metrics"]["sslVerified"] is False
+    assert informe["result"]["warnings"]
+    assert "certificado" in informe["result"]["warnings"][0].lower()
+    assert "Aviso: el certificado SSL no es válido" in informe["result"]["explanation"]
+    assert "Seguridad" in informe["result"]["tags"]
+    assert "Certificado SSL no válido o incompleto" in informe["result"]["findings"]
+    assert any(r["@id"] == "mw:RenovarCertificado" for r in informe["recommendations"])

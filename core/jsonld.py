@@ -41,6 +41,28 @@ def construir_informe(
     problemas = problemas_para(hallazgos)
     tags = sorted({p["categoria"] for p in problemas} or {r["categoria"] for r in recomendaciones})
 
+    advertencias = []
+    if metricas.get("ssl_invalido"):
+        advertencias.append(
+            "El certificado SSL del sitio no es válido o está incompleto. "
+            "El HTML se descargó sin verificar el certificado, así que la información "
+            "podría haber sido alterada. No introduzcas datos personales en ese sitio."
+        )
+    elif metricas.get("ssl_verificado") is False:
+        advertencias.append(
+            "La verificación TLS estaba desactivada para esta auditoría. "
+            "Los datos podrían haber sido alterados."
+        )
+
+    explicacion = (
+        f"Con {metricas['tiempo_carga']} s de carga y "
+        f"{metricas['errores_sintaxis']} etiquetas sin cerrar, "
+        f"el índice de urgencia es {diagnostico['score']}/10 (bajo es mejor) y "
+        f"el sitio se clasifica como {diagnostico['estado']} según la ontología."
+    )
+    if metricas.get("ssl_invalido"):
+        explicacion += " Aviso: el certificado SSL no es válido; el análisis se hizo sin verificación TLS."
+
     resultado = {
         "@context": CONTEXTO,
         "@type": ["AuditReport", "mw:Auditoria"],
@@ -55,12 +77,8 @@ def construir_informe(
             "score": diagnostico["score"],  # índice de urgencia 0-10: bajo es mejor
             "tags": tags,
             "findings": [p["etiqueta"] for p in problemas],
-            "explanation": (
-                f"Con {metricas['tiempo_carga']} s de carga y "
-                f"{metricas['errores_sintaxis']} etiquetas sin cerrar, "
-                f"el índice de urgencia es {diagnostico['score']}/10 (bajo es mejor) y "
-                f"el sitio se clasifica como {diagnostico['estado']} según la ontología."
-            ),
+            "warnings": advertencias,
+            "explanation": explicacion,
             "scoreBasis": "solo tiempo de carga y etiquetas contenedoras sin cerrar",
         },
         "metrics": {
@@ -68,6 +86,8 @@ def construir_informe(
             "syntaxErrors": metricas["errores_sintaxis"],
             "imagesWithoutAlt": metricas["img_sin_alt"],
             "httpStatus": metricas["http_status"],
+            "sslVerified": metricas.get("ssl_verificado", True),
+            "sslInvalid": bool(metricas.get("ssl_invalido", False)),
         },
         "recommendations": [
             {
