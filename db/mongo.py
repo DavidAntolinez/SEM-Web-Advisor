@@ -83,8 +83,12 @@ def inicializar() -> None:
     _recuperar_colgadas()
 
 
-def crear_auditoria(url: str, tematica: str) -> str:
-    """Crea una auditoría pendiente y devuelve su id."""
+def crear_auditoria(url: str, tematica: str | None = None) -> str:
+    """Crea una auditoría pendiente y devuelve su id.
+
+    ``tematica`` es opcional mientras la interfaz MVP no ofrece selector;
+    el frontend Angular de la Entrega 3 la enviará de forma obligatoria.
+    """
     inicializar()
     audit_id = uuid4().hex
     _coleccion().insert_one(

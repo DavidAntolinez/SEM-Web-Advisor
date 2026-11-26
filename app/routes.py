@@ -18,6 +18,7 @@ def index():
 def iniciar_auditoria():
     datos_json = request.get_json(silent=True) or {}
     url = request.form.get("url") or datos_json.get("url", "")
+    tematica = request.form.get("tematica") or datos_json.get("tematica")
 
     try:
         url = validar_url(url)
@@ -31,7 +32,7 @@ def iniciar_auditoria():
             raise RuntimeError(
                 "MongoDB no está disponible. Arranca Docker con: docker compose up -d"
             )
-        audit_id = mongo.crear_auditoria(url)
+        audit_id = mongo.crear_auditoria(url, tematica)
     except Exception as exc:
         if request.is_json:
             return jsonify({"error": str(exc)}), 503
