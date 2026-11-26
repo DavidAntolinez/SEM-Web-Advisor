@@ -5,7 +5,7 @@ import logging
 import spade
 from spade.behaviour import CyclicBehaviour
 
-from agents.config import JID_EXPERTO, PASSWORD
+from agents.config import JID_EXPERTO, PASSWORD, XMPP_PORT
 from agents.messages import KIND_CONFIRMACION, KIND_DIAGNOSTICO, crear_mensaje, leer_mensaje
 from core.jsonld import construir_informe
 from db import mongo
@@ -56,7 +56,7 @@ class Notificador(spade.agent.Agent):
         log.info("[Notificador] Agente iniciado como %s", self.jid)
 
 
-def crear_notificador() -> Notificador:
+def crear_notificador(port: int | None = None) -> Notificador:
     from agents.config import JID_NOTIFICADOR
 
-    return Notificador(JID_NOTIFICADOR, PASSWORD)
+    return Notificador(JID_NOTIFICADOR, PASSWORD, port=port or XMPP_PORT)

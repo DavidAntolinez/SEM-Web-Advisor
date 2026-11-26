@@ -8,6 +8,7 @@ load_dotenv()
 
 DOMINIO = os.getenv("XMPP_DOMAIN", "localhost")
 PASSWORD = os.getenv("XMPP_PASSWORD", "semweb2026")
+XMPP_PORT = int(os.getenv("XMPP_PORT", "5222"))
 
 JID_ANALISTA = f"analista@{DOMINIO}"
 JID_EXPERTO = f"experto@{DOMINIO}"

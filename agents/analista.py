@@ -6,7 +6,7 @@ import logging
 import spade
 from spade.behaviour import CyclicBehaviour
 
-from agents.config import JID_EXPERTO, PASSWORD
+from agents.config import JID_EXPERTO, PASSWORD, XMPP_PORT
 from agents.messages import KIND_METRICAS, crear_mensaje
 from core.scraper import auditar_url
 from db import mongo
@@ -47,7 +47,7 @@ class Analista(spade.agent.Agent):
         log.info("[Analista] Agente iniciado como %s", self.jid)
 
 
-def crear_analista() -> Analista:
+def crear_analista(port: int | None = None) -> Analista:
     from agents.config import JID_ANALISTA
 
-    return Analista(JID_ANALISTA, PASSWORD)
+    return Analista(JID_ANALISTA, PASSWORD, port=port or XMPP_PORT)

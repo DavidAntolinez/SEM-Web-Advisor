@@ -5,7 +5,7 @@ import logging
 import spade
 from spade.behaviour import CyclicBehaviour
 
-from agents.config import JID_NOTIFICADOR, PASSWORD
+from agents.config import JID_NOTIFICADOR, PASSWORD, XMPP_PORT
 from agents.messages import (
     KIND_CONFIRMACION,
     KIND_DIAGNOSTICO,
@@ -87,7 +87,7 @@ class Experto(spade.agent.Agent):
         log.info("[Experto] Agente iniciado como %s", self.jid)
 
 
-def crear_experto() -> Experto:
+def crear_experto(port: int | None = None) -> Experto:
     from agents.config import JID_EXPERTO
 
-    return Experto(JID_EXPERTO, PASSWORD)
+    return Experto(JID_EXPERTO, PASSWORD, port=port or XMPP_PORT)
