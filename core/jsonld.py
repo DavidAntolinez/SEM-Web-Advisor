@@ -29,13 +29,22 @@ def construir_informe(
     fecha: str | None = None,
     hallazgos: list[str] | None = None,
     audit_id: str | None = None,
+    semantica: dict | None = None,
+    diseno: dict | None = None,
+    indice: dict | None = None,
 ) -> dict:
-    """Devuelve el documento JSON-LD que se guarda en la colección reports.
+    """Devuelve el documento JSON-LD que se guarda en la colección Auditorias.
 
     El informe es a la vez un ``AuditReport`` (schema.org, como pide el
     enunciado) y una ``mw:Auditoria`` de la ontología: enlaza su estado con
     ``mw:tieneEstado`` y los problemas encontrados con ``mw:detectaProblema``,
     usando ``@id`` para que sean recursos y no texto plano.
+
+    La Entrega 2 añade tres secciones opcionales: ``semantica`` (entidades
+    presentes/faltantes y metadatos detectados), ``diseno`` (paleta, tipografía
+    y clasificación difusa) e ``indice`` (índice global con semáforo). Si se
+    pasan, ``result.score`` pasa a ser el índice global y ``scoreBasis`` lo
+    explica; si no, el informe queda como el del MVP (compatibilidad).
     """
     fecha = fecha or datetime.now(timezone.utc).isoformat(timespec="seconds")
     problemas = problemas_para(hallazgos)
@@ -55,11 +64,17 @@ def construir_informe(
         )
 
     explicacion = (
-        f"Con {metricas['tiempo_carga']} s de carga y "
-        f"{metricas['errores_sintaxis']} etiquetas sin cerrar, "
+        f"Con {metricas.get('tiempo_carga', 0)} s de carga y "
+        f"{metricas.get('errores_sintaxis', 0)} etiquetas sin cerrar, "
         f"el índice de urgencia es {diagnostico['score']}/10 (bajo es mejor) y "
         f"el sitio se clasifica como {diagnostico['estado']} según la ontología."
     )
+    if indice is not None:
+        explicacion = (
+            f"Índice global de mantenimiento {indice['indice']}/10 (bajo es mejor), "
+            f"semáforo {indice['semaforo']} y estado {indice['estado']} según la ontología. "
+            "Combina 40 % urgencia técnica, 30 % cobertura semántica y 30 % calidad de diseño."
+        )
     if metricas.get("ssl_invalido"):
         explicacion += " Aviso: el certificado SSL no es válido; el análisis se hizo sin verificación TLS."
 
@@ -82,10 +97,10 @@ def construir_informe(
             "scoreBasis": "solo tiempo de carga y etiquetas contenedoras sin cerrar",
         },
         "metrics": {
-            "loadTimeSeconds": metricas["tiempo_carga"],
-            "syntaxErrors": metricas["errores_sintaxis"],
-            "imagesWithoutAlt": metricas["img_sin_alt"],
-            "httpStatus": metricas["http_status"],
+            "loadTimeSeconds": metricas.get("tiempo_carga", 0),
+            "syntaxErrors": metricas.get("errores_sintaxis", 0),
+            "imagesWithoutAlt": metricas.get("img_sin_alt", 0),
+            "httpStatus": metricas.get("http_status"),
             "sslVerified": metricas.get("ssl_verificado", True),
             "sslInvalid": bool(metricas.get("ssl_invalido", False)),
         },
@@ -110,5 +125,25 @@ def construir_informe(
     for clave in CLAVES_METRICAS_EXTRA:
         if clave in metricas:
             resultado["metrics"][clave] = metricas[clave]
+
+    # ----- Secciones de la Entrega 2 (núcleo multiagente) -----
+    if semantica is not None or diseno is not None or indice is not None:
+        if semantica is not None:
+            resultado["semantica"] = semantica
+        if diseno is not None:
+            resultado["diseno"] = diseno
+        if indice is not None:
+            resultado["indice"] = indice
+            resultado["result"]["score"] = indice["indice"]
+            resultado["result"]["scoreBasis"] = (
+                "índice global: 40 % urgencia técnica, 30 % cobertura semántica "
+                "y 30 % calidad de diseño (alto = peor)"
+            )
+            resultado["result"]["trafficLight"] = indice["semaforo"]
+            resultado["mw:tieneEstado"] = {"@id": f"mw:{indice['estado']}"}
+            if indice.get("advertencias"):
+                resultado["result"]["warnings"] = (
+                    resultado["result"]["warnings"] + list(indice["advertencias"])
+                )
 
     return resultado

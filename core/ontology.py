@@ -170,6 +170,22 @@ def tematicas() -> list[dict]:
     )
 
 
+# La colección ReglasTematicas usa ids en minúscula ("salud", "educacion");
+# los individuos de la ontología son Salud y EducacionUniversitaria.
+_ALIAS_TEMATICAS = {
+    "salud": "Salud",
+    "educacion": "EducacionUniversitaria",
+}
+
+
+def id_tematica(tematica: str | None) -> str | None:
+    """Id del individuo Tematica de la ontología desde el nombre de la regla."""
+    if not tematica:
+        return None
+    texto = tematica.strip()
+    return _ALIAS_TEMATICAS.get(texto.lower(), texto)
+
+
 def _info_tematica(tematica_id: str) -> dict:
     grafo = cargar_ontologia()
     nombre = str(grafo.value(MW[tematica_id], MW.nombreTematica) or tematica_id)

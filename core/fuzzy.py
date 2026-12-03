@@ -103,3 +103,107 @@ def reglas() -> list[str]:
         "Si el tiempo es Rápido Y hay Muchos errores, el mantenimiento es Preventivo",
         "Si el tiempo es Rápido Y hay Pocos errores, el mantenimiento es Al día",
     ]
+
+
+# ============================================================================
+# Motor difuso de DISEÑO (Entrega 2): paleta y tipografía frente a ReglasTematicas
+# ============================================================================
+# Entradas 0-1 (las calcula core.css a partir de los umbrales de la temática):
+#   paleta     0 = ningún color cerca de la paleta temática, 1 = todos dentro
+#   tipografia 0 = familias fuera de la lista permitida, 1 = todas permitidas
+# Salida 0-10 (alto = mejor diseño): inadecuado / aceptable / apropiado.
+
+paleta = ctrl.Antecedent(np.round(np.arange(0, 1.01, 0.05), 2), "paleta")
+tipografia = ctrl.Antecedent(np.round(np.arange(0, 1.01, 0.05), 2), "tipografia")
+calidad = ctrl.Consequent(np.round(np.arange(0, 10.01, 0.1), 1), "calidad_diseno")
+
+paleta["baja"] = fuzz.trapmf(paleta.universe, [0, 0, 0.25, 0.5])
+paleta["media"] = fuzz.trimf(paleta.universe, [0.25, 0.5, 0.75])
+paleta["alta"] = fuzz.trapmf(paleta.universe, [0.5, 0.75, 1, 1])
+
+tipografia["baja"] = fuzz.trapmf(tipografia.universe, [0, 0, 0.25, 0.5])
+tipografia["media"] = fuzz.trimf(tipografia.universe, [0.25, 0.5, 0.75])
+tipografia["alta"] = fuzz.trapmf(tipografia.universe, [0.5, 0.75, 1, 1])
+
+calidad["inadecuado"] = fuzz.trimf(calidad.universe, [0, 0, 3])
+calidad["aceptable"] = fuzz.trimf(calidad.universe, [2, 5, 8])
+calidad["apropiado"] = fuzz.trimf(calidad.universe, [7, 10, 10])
+
+REGLAS_DISENO = [
+    ctrl.Rule(paleta["baja"] & tipografia["baja"], calidad["inadecuado"]),
+    ctrl.Rule(paleta["baja"] & tipografia["media"], calidad["inadecuado"]),
+    ctrl.Rule(paleta["baja"] & tipografia["alta"], calidad["aceptable"]),
+    ctrl.Rule(paleta["media"] & tipografia["baja"], calidad["inadecuado"]),
+    ctrl.Rule(paleta["media"] & tipografia["media"], calidad["aceptable"]),
+    ctrl.Rule(paleta["media"] & tipografia["alta"], calidad["aceptable"]),
+    ctrl.Rule(paleta["alta"] & tipografia["baja"], calidad["aceptable"]),
+    ctrl.Rule(paleta["alta"] & tipografia["media"], calidad["apropiado"]),
+    ctrl.Rule(paleta["alta"] & tipografia["alta"], calidad["apropiado"]),
+]
+
+MOTOR_DISENO = ctrl.ControlSystem(REGLAS_DISENO)
+
+# Umbrales por defecto para clasificar la salida (ReglasTematicas.umbrales.etiquetas).
+ETIQUETAS_DISENO_POR_DEFECTO = {"aceptable": 3.5, "apropiado": 6.5}
+
+
+def _clasificar_diseno(score: float, etiquetas: dict | None = None) -> str:
+    """Score 0-10 (alto = mejor) → Inadecuado / Aceptable / Apropiado."""
+    umbrales = ETIQUETAS_DISENO_POR_DEFECTO | (etiquetas or {})
+    if score >= float(umbrales.get("apropiado", 6.5)):
+        return "Apropiado"
+    if score >= float(umbrales.get("aceptable", 3.5)):
+        return "Aceptable"
+    return "Inadecuado"
+
+
+def _fallback_diseno(paleta_01: float, tipografia_01: float) -> float:
+    """Regla determinista de emergencia si el motor difuso falla."""
+    if paleta_01 >= 0.75 and tipografia_01 >= 0.75:
+        return 8.5
+    if paleta_01 >= 0.5 and tipografia_01 >= 0.5:
+        return 5.5
+    if paleta_01 >= 0.5 or tipografia_01 >= 0.5:
+        return 4.0
+    return 1.0
+
+
+def evaluar_diseno(
+    paleta_01: float,
+    tipografia_01: float,
+    etiquetas: dict | None = None,
+) -> dict:
+    """Evalúa el diseño (paleta + tipografía) y devuelve score 0-10 y nivel.
+
+    ``etiquetas`` son los umbrales opcionales de
+    ``ReglasTematicas.umbrales.etiquetas`` (por defecto 3.5 / 6.5).
+    """
+    p = float(min(1.0, max(0.0, paleta_01)))
+    t = float(min(1.0, max(0.0, tipografia_01)))
+
+    try:
+        simulador = ctrl.ControlSystemSimulation(MOTOR_DISENO, flush_after_run=100)
+        simulador.input["paleta"] = p
+        simulador.input["tipografia"] = t
+        simulador.compute()
+        score = float(simulador.output["calidad_diseno"])
+        if not np.isfinite(score):
+            raise ValueError("salida difusa no finita")
+    except Exception:
+        score = _fallback_diseno(p, t)
+
+    return {
+        "nivel": _clasificar_diseno(score, etiquetas),
+        "score": round(score, 2),
+        "paleta": p,
+        "tipografia": t,
+    }
+
+
+def reglas_diseno() -> list[str]:
+    """Descripción legible de las reglas de diseño (para la interfaz)."""
+    return [
+        "Si la paleta es Baja Y la tipografía es Baja, el diseño es Inadecuado",
+        "Si la paleta es Media Y la tipografía es Media, el diseño es Aceptable",
+        "Si la paleta es Alta Y la tipografía es Alta, el diseño es Apropiado",
+    ]

@@ -9,6 +9,7 @@ from core.ontology import (
     entidades_requeridas,
     estado_desde_puntuacion,
     estados,
+    id_tematica,
     paleta_recomendada,
     problemas_para,
     recomendaciones_para,
@@ -29,6 +30,8 @@ CODIGOS = [
     "tiempo_carga",
     "redirecciones",
     "certificado_ssl",
+    "entidades_faltantes",
+    "diseno_inadecuado",
 ]
 
 
@@ -143,3 +146,18 @@ def test_entidades_presentes_y_faltantes():
     resultado = entidades_faltantes("Salud", ["schema:MedicalOrganization"])
     assert any("MedicalOrganization" in e["tipo"] for e in resultado["presentes"])
     assert all(e["obligatoria"] for e in resultado["faltantes"]) or True
+
+
+def test_id_tematica_mapea_los_ids_de_reglas_tematicas():
+    """ReglasTematicas usa 'salud'/'educacion'; la ontología, los individuos."""
+    assert id_tematica("salud") == "Salud"
+    assert id_tematica("educacion") == "EducacionUniversitaria"
+    assert id_tematica("Salud") == "Salud"
+    assert id_tematica(None) is None
+
+
+def test_salud_requiere_dos_entidades_y_falta_el_medico():
+    resultado = entidades_faltantes("Salud", ["schema:MedicalOrganization"])
+    tipos_faltantes = {e["tipo"] for e in resultado["faltantes"]}
+    assert tipos_faltantes == {"schema:Physician"}
+    assert resultado["faltantes"][0]["obligatoria"] is False

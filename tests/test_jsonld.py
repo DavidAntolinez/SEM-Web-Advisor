@@ -87,3 +87,67 @@ def test_informe_avisa_si_el_certificado_ssl_falla():
     assert "Seguridad" in informe["result"]["tags"]
     assert "Certificado SSL no válido o incompleto" in informe["result"]["findings"]
     assert any(r["@id"] == "mw:RenovarCertificado" for r in informe["recommendations"])
+
+
+def test_informe_consolidado_con_secciones_de_la_entrega_2():
+    metricas = {"tiempo_carga": 1.0, "errores_sintaxis": 0, "img_sin_alt": 0, "http_status": 200}
+    diagnostico = {
+        "nivel": "Al día", "estado": "Excelente", "prioridad": "Baja",
+        "status": "Al Día", "score": 1.0,
+    }
+    semantica = {"entidades": {"presentes": [{"tipo": "schema:MedicalOrganization"}], "faltantes": []}}
+    diseno = {"clasificacion": "Apropiado", "puntuacion": 8.0}
+    indice = {
+        "indice": 1.6, "semaforo": "verde", "estado": "Excelente",
+        "componentes": {"urgencia_tecnica": 1.0, "cobertura_semantica": 10.0, "diseno": 8.0},
+        "advertencias": [],
+    }
+
+    informe = construir_informe(
+        "https://ejemplo.com",
+        metricas,
+        diagnostico,
+        [],
+        "2026-01-01T00:00:00+00:00",
+        hallazgos=[],
+        audit_id="nuevo1",
+        semantica=semantica,
+        diseno=diseno,
+        indice=indice,
+    )
+
+    # El score pasa a ser el índice global y scoreBasis lo explica.
+    assert informe["result"]["score"] == 1.6
+    assert "índice global" in informe["result"]["scoreBasis"]
+    assert informe["result"]["trafficLight"] == "verde"
+    assert informe["mw:tieneEstado"] == {"@id": "mw:Excelente"}
+    assert informe["semantica"] == semantica
+    assert informe["diseno"] == diseno
+    assert informe["indice"] == indice
+    assert "40 %" in informe["result"]["explanation"]
+
+
+def test_informe_parcial_sin_metricas_tecnicas_no_explota():
+    """Si la rama semántica falló, el informe se construye con ceros y avisos."""
+    diagnostico = {
+        "nivel": "Urgente", "estado": "Critico", "prioridad": "Alta",
+        "status": "Necesita Mantenimiento", "score": 10.0,
+    }
+    indice = {
+        "indice": 10.0, "semaforo": "rojo", "estado": "Critico",
+        "componentes": {"urgencia_tecnica": None, "cobertura_semantica": None, "diseno": None},
+        "advertencias": ["Sin datos de: urgencia técnica, cobertura, diseño."],
+    }
+
+    informe = construir_informe(
+        "https://ejemplo.com",
+        {},  # sin métricas: la rama semántica falló
+        diagnostico,
+        [],
+        hallazgos=[],
+        audit_id="parcial1",
+        indice=indice,
+    )
+
+    assert informe["metrics"]["loadTimeSeconds"] == 0
+    assert indice["advertencias"][0] in informe["result"]["warnings"]

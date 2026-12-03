@@ -1,6 +1,6 @@
 import pytest
 
-from core.fuzzy import MAPEO, evaluar
+from core.fuzzy import MAPEO, evaluar, evaluar_diseno
 
 
 @pytest.mark.parametrize(
@@ -46,3 +46,53 @@ def test_reglas_incluyen_la_regla_del_enunciado():
     from core.fuzzy import reglas
 
     assert any("Lento" in r and "Muchos" in r and "Urgente" in r for r in reglas())
+
+
+# ============================================================ difusa de diseño
+
+@pytest.mark.parametrize(
+    ("paleta", "tipografia", "esperado"),
+    [
+        (1.0, 1.0, "Apropiado"),
+        (0.8, 0.9, "Apropiado"),
+        (0.5, 0.5, "Aceptable"),
+        (1.0, 0.0, "Aceptable"),
+        (0.0, 0.0, "Inadecuado"),
+        (0.2, 0.3, "Inadecuado"),
+    ],
+)
+def test_clasificacion_difusa_diseno(paleta, tipografia, esperado):
+    resultado = evaluar_diseno(paleta, tipografia)
+    assert resultado["nivel"] == esperado
+    assert 0 <= resultado["score"] <= 10
+
+
+def test_diseno_conforme_es_mejor_que_inadecuado():
+    assert evaluar_diseno(1.0, 1.0)["score"] > evaluar_diseno(0.0, 0.0)["score"]
+
+
+def test_diseno_valores_fuera_de_rango_se_recortan():
+    assert evaluar_diseno(-5, -3) == evaluar_diseno(0, 0)
+    assert evaluar_diseno(99, 99) == evaluar_diseno(1, 1)
+
+
+def test_diseno_fallback_determinista():
+    from core.fuzzy import _fallback_diseno
+
+    assert _fallback_diseno(0.9, 0.9) == 8.5
+    assert _fallback_diseno(0.0, 0.0) == 1.0
+
+
+def test_diseno_umbral_personalizado_desde_reglas_tematicas():
+    # ReglasTematicas.umbrales.etiquetas puede mover la frontera Apropiado.
+    resultado = evaluar_diseno(0.65, 0.65, etiquetas={"aceptable": 3.0, "apropiado": 5.0})
+    assert resultado["nivel"] == "Apropiado"
+
+
+def test_reglas_diseno_legibles():
+    from core.fuzzy import reglas_diseno
+
+    reglas = reglas_diseno()
+    assert len(reglas) == 3
+    assert any("Baja" in r and "Inadecuado" in r for r in reglas)
+    assert any("Alta" in r and "Apropiado" in r for r in reglas)

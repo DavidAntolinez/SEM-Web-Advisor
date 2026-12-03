@@ -4,5 +4,5 @@ Ruta: C:\Users\Usuario\Documents\Politecnico\Web semantica\SEM-Web-Advisor\ontol
 Inconsistencias detectadas: 0
 Clases declaradas: 15
 Clases tras inferencia: 15
-Individuos declarados: 38
-Individuos tras inferencia: 38
+Individuos declarados: 44
+Individuos tras inferencia: 44

@@ -31,6 +31,11 @@ def validar_url(url: str) -> str:
         raise ValueError("La URL debe empezar con http:// o https:// e incluir un dominio.")
 
     host = parsed.hostname or ""
+    # Bypass solo para la demo (DEMO_ALLOW_LOCALHOST + lista blanca DEMO_HOSTS):
+    # los contenedores demo-ok / demo-fallos viven en la red interna de Docker.
+    if host.lower() in _hosts_demo_permitidos():
+        return url
+
     if host.lower() in {"localhost", "localhost.localdomain"} or host.endswith(".localhost"):
         raise ValueError("No se permite auditar localhost.")
 
@@ -114,7 +119,7 @@ def analizar_html(html: str) -> dict:
     }
 
 
-def _verificar_ssl() -> bool:
+def verificar_ssl() -> bool:
     """La verificación TLS está activa salvo que se desactive explícitamente."""
     valor = os.getenv("SCRAPER_VERIFY_SSL", "1").strip().lower()
     return valor not in {"0", "false", "no", "off"}
@@ -126,18 +131,35 @@ def _permitir_fallback_ssl() -> bool:
     return valor not in {"0", "false", "no", "off"}
 
 
-def auditar_url(url: str, timeout: float | None = None) -> dict:
-    """Descarga una única URL y devuelve las métricas usadas por el motor difuso.
+def _hosts_demo_permitidos() -> set[str]:
+    """Hosts locales permitidos para la demo (defensa en vivo).
 
-    Si el certificado TLS falla, por defecto se reintenta sin verificación para
-    no perder la auditoría, pero el resultado se marca con ``ssl_invalido`` y la
-    interfaz muestra un aviso. Se puede desactivar con ``SCRAPER_SSL_FALLBACK=0``.
+    ``DEMO_ALLOW_LOCALHOST=1`` activa el bypass y ``DEMO_HOSTS`` fija la lista
+    blanca (por defecto solo los dos contenedores de demo). Desactivado por
+    defecto: fuera de la demo, localhost sigue bloqueado (SSRF).
+    """
+    if os.getenv("DEMO_ALLOW_LOCALHOST", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+        return set()
+    return {
+        host.strip().lower()
+        for host in os.getenv("DEMO_HOSTS", "demo-ok,demo-fallos").split(",")
+        if host.strip()
+    }
+
+
+def descargar_html(url: str, timeout: float | None = None) -> dict:
+    """Descarga una única URL y devuelve el HTML junto a las métricas de descarga.
+
+    La usan el AgenteSemantico y el AgenteDiseno (cada uno analiza el HTML a su
+    manera); ``auditar_url`` la reutiliza para las métricas técnicas del MVP.
+    Maneja el certificado SSL igual que siempre: reintento sin verificación y
+    marca ``ssl_invalido``.
     """
     url = validar_url(url)
     if timeout is None:
         timeout = float(os.getenv("SCRAPER_TIMEOUT", TIMEOUT_POR_DEFECTO))
 
-    verificar_inicial = _verificar_ssl()
+    verificar_inicial = verificar_ssl()
     ssl_invalido = False
 
     def descargar(verificar: bool):
@@ -181,21 +203,40 @@ def auditar_url(url: str, timeout: float | None = None) -> dict:
 
     html = respuesta.text
     status = respuesta.status_code
-    redirecciones = len(respuesta.history)
-    tiempo_carga = time.perf_counter() - inicio
-
     if status >= 400:
         raise RuntimeError(f"El servidor respondió con estado HTTP {status}.")
 
     return {
         "url": url,
-        "tiempo_carga": round(min(tiempo_carga, 10.0), 2),
+        "html": html,
+        "tiempo_carga": round(min(time.perf_counter() - inicio, 10.0), 2),
         "http_status": status,
         "tamano_html": len(html),
-        "redirecciones": redirecciones,
+        "redirecciones": len(respuesta.history),
         "ssl_invalido": ssl_invalido,
         "ssl_verificado": verificar_inicial and not ssl_invalido,
-        **analizar_html(html),
+    }
+
+
+def auditar_url(url: str, timeout: float | None = None) -> dict:
+    """Descarga una única URL y devuelve las métricas usadas por el motor difuso.
+
+    Además de las métricas técnicas del MVP incluye los ``metadatos``
+    semánticos (JSON-LD, Open Graph, RDFa) que el informe consolidado muestra.
+    """
+    from core.metadatos import extraer_metadatos  # importación tardía: evita ciclo
+
+    descarga = descargar_html(url, timeout)
+    return {
+        "url": descarga["url"],
+        "tiempo_carga": descarga["tiempo_carga"],
+        "http_status": descarga["http_status"],
+        "tamano_html": descarga["tamano_html"],
+        "redirecciones": descarga["redirecciones"],
+        "ssl_invalido": descarga["ssl_invalido"],
+        "ssl_verificado": descarga["ssl_verificado"],
+        "metadatos": extraer_metadatos(descarga["html"]),
+        **analizar_html(descarga["html"]),
     }
 
 

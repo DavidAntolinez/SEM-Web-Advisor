@@ -386,6 +386,7 @@
     <rdfs:label xml:lang="es">Regla temática Salud</rdfs:label>
     <mw:aplicaTematica rdf:resource="http://ejemplo.org/mantenimiento_web#Salud"/>
     <mw:requiereEntidad rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadMedica"/>
+    <mw:requiereEntidad rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadMedico"/>
     <mw:tienePaleta rdf:resource="http://ejemplo.org/mantenimiento_web#ColorSalud1"/>
     <mw:tieneTipografia rdf:resource="http://ejemplo.org/mantenimiento_web#FuenteSalud"/>
     <mw:tieneCriterio rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioSalud"/>
@@ -396,6 +397,13 @@
     <rdfs:label xml:lang="es">Entidad MedicalOrganization</rdfs:label>
     <mw:tipoSchema>schema:MedicalOrganization</mw:tipoSchema>
     <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</mw:obligatoria>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadMedico">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdfs:label xml:lang="es">Entidad Physician</rdfs:label>
+    <mw:tipoSchema>schema:Physician</mw:tipoSchema>
+    <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</mw:obligatoria>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ColorSalud1">
@@ -424,6 +432,7 @@
     <rdfs:label xml:lang="es">Regla temática Educación Universitaria</rdfs:label>
     <mw:aplicaTematica rdf:resource="http://ejemplo.org/mantenimiento_web#EducacionUniversitaria"/>
     <mw:requiereEntidad rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadUniversidad"/>
+    <mw:requiereEntidad rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadCurso"/>
     <mw:tienePaleta rdf:resource="http://ejemplo.org/mantenimiento_web#ColorEducacion1"/>
     <mw:tieneTipografia rdf:resource="http://ejemplo.org/mantenimiento_web#FuenteEducacion"/>
     <mw:tieneCriterio rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioEducacion"/>
@@ -434,6 +443,13 @@
     <rdfs:label xml:lang="es">Entidad CollegeOrUniversity</rdfs:label>
     <mw:tipoSchema>schema:CollegeOrUniversity</mw:tipoSchema>
     <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</mw:obligatoria>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadCurso">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdfs:label xml:lang="es">Entidad Course</rdfs:label>
+    <mw:tipoSchema>schema:Course</mw:tipoSchema>
+    <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</mw:obligatoria>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ColorEducacion1">
@@ -545,6 +561,22 @@
     <mw:seResuelveCon rdf:resource="http://ejemplo.org/mantenimiento_web#RenovarCertificado"/>
   </owl:NamedIndividual>
 
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadesFaltantes">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Problema"/>
+    <rdfs:label xml:lang="es">Entidades ontológicas requeridas ausentes en los metadatos</rdfs:label>
+    <mw:codigoHallazgo>entidades_faltantes</mw:codigoHallazgo>
+    <mw:afectaA rdf:resource="http://ejemplo.org/mantenimiento_web#SEO"/>
+    <mw:seResuelveCon rdf:resource="http://ejemplo.org/mantenimiento_web#CompletarMetadatos"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#DisenoInadecuado">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Problema"/>
+    <rdfs:label xml:lang="es">Diseño inadecuado para la temática (paleta o tipografía)</rdfs:label>
+    <mw:codigoHallazgo>diseno_inadecuado</mw:codigoHallazgo>
+    <mw:afectaA rdf:resource="http://ejemplo.org/mantenimiento_web#Accesibilidad"/>
+    <mw:seResuelveCon rdf:resource="http://ejemplo.org/mantenimiento_web#AjustarDiseno"/>
+  </owl:NamedIndividual>
+
   <!-- ==================== RECOMENDACIONES ==================== -->
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#AgregarAlt">
@@ -653,6 +685,24 @@
     <mw:descripcion>Repetir esta auditoría cada mes y después de cada cambio importante permite detectar a tiempo si la página se vuelve lenta o pierde accesibilidad.</mw:descripcion>
     <mw:prioridad>Baja</mw:prioridad>
     <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Rendimiento"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#CompletarMetadatos">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">CompletarMetadatos</rdfs:label>
+    <mw:titulo>Completar los metadatos con las entidades de la temática</mw:titulo>
+    <mw:descripcion>Faltan entidades que la temática espera en los metadatos estructurados. Añade un bloque JSON-LD (o anotaciones RDFa) con las entidades requeridas, por ejemplo MedicalOrganization para una página de salud.</mw:descripcion>
+    <mw:prioridad>Alta</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#SEO"/>
+  </owl:NamedIndividual>
+
+  <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#AjustarDiseno">
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Recomendacion"/>
+    <rdfs:label xml:lang="es">AjustarDiseno</rdfs:label>
+    <mw:titulo>Ajustar paleta y tipografía a la temática</mw:titulo>
+    <mw:descripcion>El diseño no sigue las reglas de la temática: revisa la paleta cromática (colores y contraste) y usa solo las familias tipográficas permitidas dentro del máximo declarado.</mw:descripcion>
+    <mw:prioridad>Media</mw:prioridad>
+    <mw:aplicaA rdf:resource="http://ejemplo.org/mantenimiento_web#Accesibilidad"/>
   </owl:NamedIndividual>
 
 </rdf:RDF>
