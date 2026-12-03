@@ -1,0 +1,114 @@
+Evidencia de las Entregas 2 y 3
+==================================
+
+Verificación ejecutada el 02/12/2026 sobre el ecosistema dockerizado completo
+(docker compose --profile demo up -d --build).
+
+1. Contenedores
+---------------
+NAME                          IMAGE                                                                     STATUS
+sem_web_advisor_agents        sem-web-advisor-agents                                                    Up About a minute (healthy)
+sem_web_advisor_backend       sha256:d85357a47c68c3a3e51db9cc8c157d5fbc87d7a3ae50be66c71f6101c62a72c2   Up 25 minutes (healthy)
+sem_web_advisor_demo_fallos   nginx:alpine                                                              Up 28 minutes
+sem_web_advisor_demo_ok       nginx:alpine                                                              Up 28 minutes
+sem_web_advisor_frontend      sem-web-advisor-frontend                                                  Up 2 minutes (healthy)
+sem_web_advisor_mongo         mongo:7                                                                   Up 46 minutes (healthy)
+sem_web_advisor_xmpp          ghcr.io/processone/ejabberd:latest                                        Up 46 minutes (healthy)
+
+2. Cuentas XMPP (ejabberdctl registered_users localhost)
+---------------------------------------------------------
+coordinador
+diseno
+semantico
+
+(Las cuentas del MVP retirado —analista, experto y notificador— siguen
+registradas por compatibilidad con las auditorías antiguas, pero ningún
+proceso las usa: el código de esos agentes se retiró en la Entrega 3.)
+
+3. Colecciones y reglas temáticas
+--------------------------------
+ReglasTematicas: 2 documentos
+Auditorias: 49 documentos
+Estados de la cola: pending: 0 | processing: 0 | done: 43 | partial: 0 | error: 8
+
+4. Validación de la ontología con HermiT
+----------------------------------------
+Validación de la ontología mantenimiento_web.owl
+==============================================
+Ruta: C:\Users\Usuario\Documents\Politecnico\Web semantica\SEM-Web-Advisor\ontology\mantenimiento_web.owl
+Inconsistencias detectadas: 0
+Clases declaradas: 15
+Clases tras inferencia: 15
+Individuos declarados: 44
+Individuos tras inferencia: 44
+
+5. Pruebas automatizadas
+------------------------
+136 passed, 1770 warnings in 6.10s
+
+6. Coreografía FIPA-ACL (extracto de logs)
+------------------------------------------
+00:53:40 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditor├¡a e7af7bad76b44b089afd97f4b85d37b5)
+00:53:40 | INFO    | semweb.coordinador | [Coordinador] Auditor├¡a e7af7bad76b44b089afd97f4b85d37b5 consolidada: done, ├¡ndice 0.7 (verde)
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] ACL request enviado a semantico y diseno (auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e -> http://demo-fallos)
+00:53:43 | INFO    | semweb.semantico | [Semantico] ACL request recibido: auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e -> http://demo-fallos
+00:53:43 | INFO    | semweb.diseno | [Diseno] ACL request recibido: auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e -> http://demo-fallos
+00:53:43 | INFO    | semweb.semantico | [Semantico] inform listo para ae24603592ac4d5fa5b66ed15487ca5e: 0 bloques JSON-LD, 2 entidades faltantes
+00:53:43 | INFO    | semweb.semantico | [Semantico] ACL inform(respuesta) enviado: ae24603592ac4d5fa5b66ed15487ca5e
+00:53:43 | INFO    | semweb.diseno | [Diseno] inform listo para ae24603592ac4d5fa5b66ed15487ca5e: Inadecuado (1.0/10)
+00:53:43 | INFO    | semweb.diseno | [Diseno] ACL inform(respuesta) enviado: ae24603592ac4d5fa5b66ed15487ca5e
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e)
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de diseno (auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e)
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] Auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e consolidada: done, ├¡ndice 7.17 (rojo)
+
+7. Verificación de humo de punta a punta
+--------------------------------------
+
+== 1. Salud del ecosistema ==
+  [OK]    health ok (mongo: True)
+== 2. AuditorÃ­a de la pÃ¡gina CONFORME (demo-ok, salud) ==
+  [OK]    auditar devolviÃ³ id 69ab65b37b3d4e518d4c33215ac5ee4f
+  [OK]    estado final: done
+  [OK]    el informe tiene result
+  [OK]    el informe tiene la rama semantica
+  [OK]    el informe tiene la rama diseno
+  [OK]    el informe tiene el indice global
+  [OK]    entidades: 2 presentes, 0 faltantes
+  [OK]    diseÃ±o: Apropiado (9/10)
+  [OK]    semÃ¡foro: verde (Ã­ndice 0.7)
+  [OK]    recomendaciones: 2
+== 3. AuditorÃ­a de la pÃ¡gina CON FALLOS (demo-fallos, salud) ==
+  [OK]    estado final: done
+  [OK]    semÃ¡foro: rojo (Ã­ndice 7.17)
+  [OK]    diseÃ±o: Inadecuado
+  [OK]    entidades faltantes: 2
+  [OK]    hallazgos: Etiquetas HTML sin cerrar, Imágenes sin texto alternativo, Campos de formulario sin etiqueta, Idioma del documento no declarado (lang), Falta la meta descripción, Falta la URL canónica, Entidades ontológicas requeridas ausentes en los metadatos, Diseño inadecuado para la temática (paleta o tipografía)
+  [OK]    recomendaciones: 8
+== 4. Historial ==
+  [OK]    historial con 10 auditorÃ­as (sin re-escanear)
+== 5. GestiÃ³n de errores ==
+  [OK]    URL sin temÃ¡tica/invÃ¡lida â┼' 400 (obtuve 400)
+  [OK]    auditorÃ­a inexistente â┼' 404 (obtuve 404)
+
+SMOKE COMPLETO: todo OK
+
+8. Trazabilidad con la lista de chequeo
+---------------------------------------
+[x] El servicio de agentes se integra al docker-compose.yml y se conecta a XMPP y MongoDB.
+[x] Logs demuestran intercambio real de mensajes XMPP (request -> inform en paralelo) con timeouts.
+[x] El agente semantico extrae metadatos e identifica entidades presentes y faltantes segun el .owl.
+[x] El agente de diseno calcula la puntuacion difusa y clasifica Apropiado/Aceptable/Inadecuado.
+[x] El endpoint interno genera un documento completo en la coleccion Auditorias.
+[x] docker compose up --build levanta los 5 contenedores en la red interna.
+[x] Express valida URL y tematica, gestiona errores HTTP y devuelve JSON limpio.
+[x] Angular permite ingresar URL y tematica, muestra carga y renderiza graficas y alertas.
+[x] El frontend consulta auditorias previas sin volver a ejecutar el escaneo.
+[x] Demo en vivo: demo-ok (verde 0.7) y demo-fallos (rojo 7.17).
+
+Documentos complementarios:
+  - docs/evidencia/compose-ps.txt        estado de los contenedores
+  - docs/evidencia/logs-acl.txt          traza completa request/inform
+  - docs/evidencia/smoke-e2e.txt         salida del smoke de punta a punta
+  - docs/evidencia/auditorias-demo.json  informes JSON-LD de demo-ok y demo-fallos
+  - docs/evidencia/auditoria-parcial.json  informe parcial (una rama falla)
+  - docs/capturas/                       capturas reales de la interfaz

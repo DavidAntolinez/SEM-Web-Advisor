@@ -75,7 +75,10 @@
   .nota { color: #64748b; font-size: 0.85rem; margin: 0.6rem 0 0; }
 }
 
-.grafica { max-width: 640px; }
+.grafica {
+  max-width: 640px;
+  height: 200px;
+}
 
 .entidades table, .metadatos {
   width: 100%;

@@ -1,5 +1,12 @@
 # Plan de elaboración — cumplir la Guía de entregas 2026 completa
 
+> **Estado: EJECUTADO por completo el 02/12/2026.** Las tres entregas están
+> implementadas, probadas y verificadas (`pytest` 136 pruebas, smoke e2e en verde).
+> Este documento se conserva como registro del orden de construcción y de las
+> decisiones que se tomaron. El estado actual y las evidencias están en
+> [`ESTADO.md`](ESTADO.md), [`matriz_trazabilidad.md`](matriz_trazabilidad.md) y
+> [`ARQUITECTURA.md`](ARQUITECTURA.md).
+>
 > Documento de traspaso para el agente de código. Sin plazos: los pasos están en **orden de
 > construcción**, cada uno deja el sistema consistente y verificable. Al final se cumple la guía
 > completa (las tres entregas) de una sola vez.
@@ -428,25 +435,25 @@ reproducibles; con el flag apagado, `localhost` sigue bloqueado.
 ### Checklist literal de la guía
 
 **Entrega 1**
-- [ ] `docker compose up -d` levanta Mongo + XMPP sin errores.
-- [ ] 3 JID activos (`coordinador@`, `semantico@`, `diseno@localhost`).
-- [ ] `.owl` abre en Protégé y el razonador no reporta inconsistencias.
-- [ ] `ReglasTematicas` con ≥ 2 documentos según el esquema.
-- [ ] Script de inicialización que siembra las reglas al crear el contenedor.
+- [x] `docker compose up -d` levanta Mongo + XMPP sin errores.
+- [x] 3 JID activos (`coordinador@`, `semantico@`, `diseno@localhost`).
+- [x] `.owl` abre en Protégé y el razonador no reporta inconsistencias.
+- [x] `ReglasTematicas` con ≥ 2 documentos según el esquema.
+- [x] Script de inicialización que siembra las reglas al crear el contenedor.
 
 **Entrega 2**
-- [ ] Contenedor de agentes integrado al compose, conectado a XMPP y Mongo.
-- [ ] Logs con `request` del coordinador y respuestas paralelas con timeout.
-- [ ] Análisis semántico que lista entidades presentes y faltantes según el `.owl`.
-- [ ] Difusa de diseño que clasifica en Apropiado/Aceptable/Inadecuado.
-- [ ] Endpoint interno que genera un documento completo en `Auditorias`.
+- [x] Contenedor de agentes integrado al compose, conectado a XMPP y Mongo.
+- [x] Logs con `request` del coordinador y respuestas paralelas con timeout.
+- [x] Análisis semántico que lista entidades presentes y faltantes según el `.owl`.
+- [x] Difusa de diseño que clasifica en Apropiado/Aceptable/Inadecuado.
+- [x] Endpoint interno que genera un documento completo en `Auditorias`.
 
 **Entrega 3**
-- [ ] `docker compose up --build` levanta 5 contenedores en red interna.
-- [ ] Express valida URL/temática, gestiona errores y devuelve JSON limpio.
-- [ ] Angular: URL + temática, indicador de carga, gráficas y alertas.
-- [ ] Historial sin re-escanear.
-- [ ] Demo en vivo con 2 páginas (una conforme y una con fallos intencionales).
+- [x] `docker compose up --build` levanta 5 contenedores en red interna.
+- [x] Express valida URL/temática, gestiona errores y devuelve JSON limpio.
+- [x] Angular: URL + temática, indicador de carga, gráficas y alertas.
+- [x] Historial sin re-escanear.
+- [x] Demo en vivo con 2 páginas (una conforme y una con fallos intencionales).
 
 ---
 
@@ -474,3 +481,4 @@ Sigue los pasos 1 a 17 en orden. Conserva el núcleo Python existente, no rompas
 UI en español, colecciones Auditorias y ReglasTematicas, JID coordinador/semantico/diseno.
 Al terminar cada paso, ejecuta su verificación y muéstrame el resultado antes de seguir.
 ```
+

@@ -1,4 +1,4 @@
-﻿Evidencia de la Entrega 1
+Evidencia de la Entrega 1
 =========================
 
 Verificación ejecutada el 26/11/2026 sobre un arranque limpio:

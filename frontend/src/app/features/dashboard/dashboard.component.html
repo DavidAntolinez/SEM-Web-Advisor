@@ -44,7 +44,7 @@
       <article class="tarjeta">
         <h3>Puntuación por rama</h3>
         <div class="grafica">
-          <canvas id="subindices" aria-label="Gráfica de subíndices"></canvas>
+          <canvas #subindices aria-label="Gráfica de subíndices"></canvas>
         </div>
         <p class="nota">
           La urgencia es lo único donde <em>alto es malo</em>; en cobertura y
@@ -160,9 +160,9 @@
       </article>
     }
 
-    @if (inf.result?.warnings; as avisos) {
+    @if (inf.result?.warnings?.length) {
       <ul class="advertencias" role="alert">
-        @for (aviso of avisos; track aviso) {
+        @for (aviso of inf.result!.warnings; track aviso) {
           <li>{{ aviso }}</li>
         }
       </ul>

@@ -146,7 +146,15 @@ def listar_auditorias(limit: int = 20) -> list[dict]:
         _coleccion()
         .find(
             {},
-            {"_id": 1, "url": 1, "tematica": 1, "status": 1, "created_at": 1, "result.score": 1},
+            {
+                "_id": 1,
+                "url": 1,
+                "tematica": 1,
+                "status": 1,
+                "created_at": 1,
+                "result.score": 1,
+                "indice.semaforo": 1,
+            },
         )
         .sort("created_at", -1)
         .limit(limit)

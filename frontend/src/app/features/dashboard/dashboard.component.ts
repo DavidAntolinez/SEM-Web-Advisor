@@ -1,10 +1,10 @@
 // Dashboard de resultados: semáforo, índice global, subíndices (Chart.js),
 // entidades ontológicas presentes/faltantes y recomendaciones con su «¿por qué?».
 
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, effect, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, interval, of, switchMap, takeWhile } from 'rxjs';
+import { Subscription, interval, switchMap, takeWhile } from 'rxjs';
 
 import { AuditoriaService } from '../../core/services/auditoria.service';
 import { Informe, Semaforo } from '../../core/models/auditoria.model';
@@ -29,6 +29,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
   errorCarga = '';
   private chart: Chart | null = null;
   private suscripcion: Subscription | null = null;
+  // El canvas solo existe cuando la vista ya ha renderizado el bloque @if.
+  readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('subindices');
+
+  constructor() {
+    // La gráfica se dibuja cuando el canvas ya existe en la vista (el bloque
+    // @if solo lo crea al haber informe): el efecto se reejecuta entonces.
+    effect(() => {
+      const elemento = this.lienzo();
+      if (elemento && this.informe?.indice) {
+        this.crearGrafica(elemento.nativeElement, this.informe);
+      }
+    });
+  }
 
   ngOnInit(): void {
     const id = this.ruta.snapshot.paramMap.get('id') ?? '';
@@ -68,11 +81,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private pintarGrafica(informe: Informe): void {
-    const canvas = document.getElementById('subindices') as HTMLCanvasElement | null;
-    if (!canvas || !informe.indice) {
-      return;
+    const elemento = this.lienzo()?.nativeElement;
+    if (elemento && informe.indice) {
+      this.crearGrafica(elemento, informe);
     }
-    const componentes = informe.indice.componentes;
+  }
+
+  private crearGrafica(canvas: HTMLCanvasElement, informe: Informe): void {
+    const componentes = informe.indice!.componentes;
     this.chart?.destroy();
     this.chart = new Chart(canvas, {
       type: 'bar',
@@ -88,12 +104,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
             ],
             backgroundColor: ['#e11d48', '#0ea5e9', '#8b5cf6'],
             borderWidth: 0,
-            maxBarThickness: 60,
+            maxBarThickness: 48,
           },
         ],
       },
       options: {
         indexAxis: 'y' as const,
+        responsive: true,
+        maintainAspectRatio: false,
         animation: false,
         scales: { x: { min: 0, max: 10 } },
         plugins: { legend: { display: false } },

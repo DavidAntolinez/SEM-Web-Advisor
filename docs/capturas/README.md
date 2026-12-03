@@ -1,19 +1,18 @@
-# Capturas para la entrega
+# Capturas de la interfaz
 
-Capturas sugeridas (Windows: `Win + Shift + S`; se guardan en esta carpeta):
+Capturas reales del sistema funcionando (generadas con Chrome headless sobre
+`http://localhost:8080` con el perfil `demo` levantado).
 
-1. `01-formulario.png` — «Nueva auditoría» con URL y selector de temática (Angular).
-2. `02-cargando.png` — el indicador «Analizando la página…» durante el análisis concurrente.
-3. `03-dashboard-verde.png` — informe de `demo-ok`: semáforo verde, índice, gráfica de
-   subíndices, entidades presentes y diseño Apropiado.
-4. `04-dashboard-rojo.png` — informe de `demo-fallos`: semáforo rojo, entidades
-   faltantes, hallazgos y recomendaciones con prioridad.
-5. `05-historial.png` — historial con auditorías previas sin re-escanear.
-6. `06-mongo-compass.png` — colección `Auditorias` en Compass con el informe JSON-LD
-   embebido (campos `semantica`, `diseno`, `indice`, `recommendations`).
-7. `07-logs-acl.png` — `docker logs sem_web_advisor_agents` con el intercambio
-   request/inform (equivalente textual: `../evidencia/logs-acl.txt`).
-8. `08-compose-ps.png` — `docker compose ps` con los 5 contenedores healthy.
-9. `09-postman.png` — POST /api/auditar → 202 y GET /api/auditorias/{id} → informe.
+| Archivo | Qué muestra |
+|---|---|
+| `01-formulario.png` | **Nueva auditoría**: URL, selector de temática (cargado de `/api/tematicas`) y botón |
+| `02-cargando.png` | Indicador de carga «Analizando la página…» mientras el coordinador espera a las dos ramas |
+| `03-dashboard-verde.png` | Informe de `demo-ok`: semáforo verde (0.7/10), gráfica de subíndices, entidades presentes, metadatos, diseño Apropiado y recomendaciones |
+| `04-dashboard-rojo.png` | Informe de `demo-fallos`: semáforo rojo (7.17/10), entidades faltantes, 0 metadatos, diseño Inadecuado y 8 recomendaciones con prioridad |
+| `05-historial.png` | Historial con auditorías previas (semáforo, índice y fecha) sin re-escanear |
 
-Las evidencias textuales ya están en [`../evidencia/`](../evidencia/).
+Para regenerarlas: `docker compose --profile demo up -d --build` y ejecutar el
+script de capturas con `puppeteer-core` sobre el Chrome del sistema.
+
+`legacy-mvp/` contiene las capturas de la interfaz Jinja del MVP (retirada en la
+Entrega 3); se conservan solo como histórico.

@@ -1,27 +1,27 @@
-﻿== 1. Salud del ecosistema ==
+== 1. Salud del ecosistema ==
   [OK]    health ok (mongo: True)
-== 2. AuditorÃ­a de la pÃ¡gina CONFORME (demo-ok, salud) ==
-  [OK]    auditar devolviÃ³ id e7af7bad76b44b089afd97f4b85d37b5
+== 2. Auditoría de la página CONFORME (demo-ok, salud) ==
+  [OK]    auditar devolvió id e5672798a31540e597514e571fdc96f5
   [OK]    estado final: done
   [OK]    el informe tiene result
   [OK]    el informe tiene la rama semantica
   [OK]    el informe tiene la rama diseno
   [OK]    el informe tiene el indice global
   [OK]    entidades: 2 presentes, 0 faltantes
-  [OK]    diseÃ±o: Apropiado (9/10)
-  [OK]    semÃ¡foro: verde (Ã­ndice 0.7)
+  [OK]    diseño: Apropiado (9/10)
+  [OK]    semáforo: verde (índice 0.7)
   [OK]    recomendaciones: 2
-== 3. AuditorÃ­a de la pÃ¡gina CON FALLOS (demo-fallos, salud) ==
+== 3. Auditoría de la página CON FALLOS (demo-fallos, salud) ==
   [OK]    estado final: done
-  [OK]    semÃ¡foro: rojo (Ã­ndice 7.17)
-  [OK]    diseÃ±o: Inadecuado
+  [OK]    semáforo: rojo (índice 7.17)
+  [OK]    diseño: Inadecuado
   [OK]    entidades faltantes: 2
   [OK]    hallazgos: Etiquetas HTML sin cerrar, Imágenes sin texto alternativo, Campos de formulario sin etiqueta, Idioma del documento no declarado (lang), Falta la meta descripción, Falta la URL canónica, Entidades ontológicas requeridas ausentes en los metadatos, Diseño inadecuado para la temática (paleta o tipografía)
   [OK]    recomendaciones: 8
 == 4. Historial ==
-  [OK]    historial con 10 auditorÃ­as (sin re-escanear)
-== 5. GestiÃ³n de errores ==
-  [OK]    URL sin temÃ¡tica/invÃ¡lida â┼' 400 (obtuve 400)
-  [OK]    auditorÃ­a inexistente â┼' 404 (obtuve 404)
+  [OK]    historial con 10 auditorías (sin re-escanear)
+== 5. Gestión de errores ==
+  [OK]    URL sin temática/inválida → 400 (obtuve 400)
+  [OK]    auditoría inexistente → 404 (obtuve 404)
 
 SMOKE COMPLETO: todo OK

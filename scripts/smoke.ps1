@@ -1,21 +1,32 @@
-# Verificación de humo de punta a punta (Entrega 3):
-# curl/PowerShell contra el frontend (:8080/api) → Express → agentes → Mongo.
+﻿# Verificación de humo de punta a punta (Entrega 3):
+# contra el frontend (:8080/api) → Express → agentes → Mongo.
 #
 # Requisitos: docker compose --profile demo up -d --build
+#
+# El informe se escribe en UTF-8 (sin BOM) en -Salida, además de mostrarse
+# en consola: así las evidencias del repo no dependen de la codificación de
+# la terminal.
 
 param(
     [string]$Base = "http://localhost:8080/api",
-    [int]$EsperaMaxSegundos = 120
+    [int]$EsperaMaxSegundos = 120,
+    [string]$Salida = "docs/evidencia/smoke-e2e.txt"
 )
 
 $ErrorActionPreference = "Stop"
 $fallos = 0
+$lineas = New-Object System.Collections.Generic.List[string]
+
+function Escribir($texto) {
+    $script:lineas.Add($texto)
+    Write-Host $texto
+}
 
 function Comprobar($condicion, $mensaje) {
     if ($condicion) {
-        Write-Host "  [OK]    $mensaje" -ForegroundColor Green
+        Escribir "  [OK]    $mensaje"
     } else {
-        Write-Host "  [FALLO] $mensaje" -ForegroundColor Red
+        Escribir "  [FALLO] $mensaje"
         $script:fallos++
     }
 }
@@ -32,11 +43,11 @@ function EsperarAuditoria($id) {
     throw "La auditoría $id no terminó en $EsperaMaxSegundos s."
 }
 
-Write-Host "== 1. Salud del ecosistema =="
+Escribir "== 1. Salud del ecosistema =="
 $salud = Invoke-RestMethod -Uri "$Base/health" -TimeoutSec 15
 Comprobar ($salud.status -eq "ok") "health ok (mongo: $($salud.mongo))"
 
-Write-Host "== 2. Auditoría de la página CONFORME (demo-ok, salud) =="
+Escribir "== 2. Auditoría de la página CONFORME (demo-ok, salud) =="
 $creada = Invoke-RestMethod -Uri "$Base/auditar" -Method Post `
     -ContentType "application/json" `
     -Body (@{ url = "http://demo-ok"; tematica = "salud" } | ConvertTo-Json) `
@@ -55,7 +66,7 @@ Comprobar ($ok.diseno.clasificacion -eq "Apropiado") "diseño: $($ok.diseno.clas
 Comprobar ($ok.indice.semaforo -eq "verde") "semáforo: $($ok.indice.semaforo) (índice $($ok.indice.indice))"
 Comprobar ($ok.recommendations.Count -gt 0) "recomendaciones: $($ok.recommendations.Count)"
 
-Write-Host "== 3. Auditoría de la página CON FALLOS (demo-fallos, salud) =="
+Escribir "== 3. Auditoría de la página CON FALLOS (demo-fallos, salud) =="
 $creada2 = Invoke-RestMethod -Uri "$Base/auditar" -Method Post `
     -ContentType "application/json" `
     -Body (@{ url = "http://demo-fallos"; tematica = "salud" } | ConvertTo-Json) `
@@ -69,11 +80,11 @@ Comprobar ($entidadesMala.faltantes.Count -ge 1) "entidades faltantes: $($entida
 Comprobar ($mala.result.findings.Count -gt 0) "hallazgos: $($mala.result.findings -join ', ')"
 Comprobar ($mala.recommendations.Count -gt 0) "recomendaciones: $($mala.recommendations.Count)"
 
-Write-Host "== 4. Historial =="
+Escribir "== 4. Historial =="
 $historial = Invoke-RestMethod -Uri "$Base/auditorias?limit=10" -TimeoutSec 15
 Comprobar ($historial.auditorias.Count -ge 2) "historial con $($historial.auditorias.Count) auditorías (sin re-escanear)"
 
-Write-Host "== 5. Gestión de errores =="
+Escribir "== 5. Gestión de errores =="
 $codigo400 = 0
 try {
     Invoke-RestMethod -Uri "$Base/auditar" -Method Post -ContentType "application/json" `
@@ -91,11 +102,18 @@ try {
 }
 Comprobar ($codigo404 -eq 404) "auditoría inexistente → 404 (obtuve $codigo404)"
 
-Write-Host ""
+Escribir ""
 if ($fallos -eq 0) {
-    Write-Host "SMOKE COMPLETO: todo OK" -ForegroundColor Green
-    exit 0
+    Escribir "SMOKE COMPLETO: todo OK"
 } else {
-    Write-Host "SMOKE COMPLETO: $fallos comprobaciones fallaron" -ForegroundColor Red
-    exit 1
+    Escribir "SMOKE COMPLETO: $fallos comprobaciones fallaron"
 }
+
+# Informe en UTF-8 (sin BOM) para las evidencias del repositorio.
+$texto = ($lineas -join [Environment]::NewLine) + [Environment]::NewLine
+$ruta = Join-Path (Get-Location) $Salida
+New-Item -ItemType Directory -Force -Path (Split-Path $ruta) | Out-Null
+[System.IO.File]::WriteAllText($ruta, $texto, (New-Object System.Text.UTF8Encoding $false))
+Write-Host "Informe guardado en $Salida"
+
+if ($fallos -eq 0) { exit 0 } else { exit 1 }

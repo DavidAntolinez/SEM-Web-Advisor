@@ -154,23 +154,40 @@ Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias).
 | Criterio | Dónde está | Evidencia |
 |---|---|---|
 | **E1** · Docker Mongo + XMPP | `docker-compose.yml` | `docs/evidencia/entrega1.txt`, `compose-ps.txt` |
-| **E1** · 3 JID activos | `CTL_ON_START` idempotente | `compose-ps.txt` |
+| **E1** · 3 JID activos | `CTL_ON_START` idempotente | `entrega23.txt`, `logs-acl.txt` |
 | **E1** · Ontología válida (2 temáticas) | `ontology/mantenimiento_web.owl` v2.1 | `hermit.txt` |
 | **E1** · `ReglasTematicas` (2 documentos) + seed | `db/mongo-init.js` | `entrega1.txt` |
-| **E2** · Contenedor de agentes conectado a XMPP y Mongo | `agents/Dockerfile`, `agents/start.sh` | `logs-acl.txt` |
+| **E2** · Contenedor de agentes conectado a XMPP y Mongo | `agents/Dockerfile`, `agents/start.sh` | `entrega23.txt`, `logs-acl.txt` |
 | **E2** · FIPA-ACL request/inform paralelo con timeout | `agents/coordinador.py` | `logs-acl.txt` |
 | **E2** · Análisis semántico (entidades presentes/faltantes) | `agents/semantico.py`, `core/metadatos.py` | `auditorias-demo.json` |
 | **E2** · Difusa UI/UX (Apropiado/Aceptable/Inadecuado) | `agents/diseno.py`, `core/fuzzy.py` | `auditorias-demo.json` |
 | **E2** · Endpoint interno que persiste en `Auditorias` | `agents/api.py` | `smoke-e2e.txt` |
 | **E3** · 5 contenedores en red interna | `docker-compose.yml` | `compose-ps.txt` |
 | **E3** · Express valida, gestiona errores, JSON limpio | `gateway/src/` | `smoke-e2e.txt` (400/404/502/504) |
-| **E3** · Dashboard Angular con carga, gráficas y alertas | `frontend/src/app/features/` | capturas |
-| **E3** · Historial sin re-escanear | `features/historial` | `smoke-e2e.txt` |
+| **E3** · Dashboard Angular con carga, gráficas y alertas | `frontend/src/app/features/` | `docs/capturas/` |
+| **E3** · Historial sin re-escanear | `features/historial` | `05-historial.png`, `smoke-e2e.txt` |
 | **E3** · Demo en vivo (página conforme y con fallos) | `demo/` + perfil `demo` | `smoke-e2e.txt`, `auditorias-demo.json` |
 
 Plan de elaboración: [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md) ·
+Arquitectura y contratos: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
 Estado actual: [`docs/ESTADO.md`](docs/ESTADO.md) ·
-Manual de usuario: [`docs/manual_usuario.md`](docs/manual_usuario.md).
+Trazabilidad con la guía: [`docs/matriz_trazabilidad.md`](docs/matriz_trazabilidad.md) ·
+Manual de usuario: [`docs/manual_usuario.md`](docs/manual_usuario.md) ·
+Capturas de la interfaz: [`docs/capturas/`](docs/capturas/) ·
+Evidencias: [`docs/evidencia/`](docs/evidencia/).
+
+## Documentación
+
+| Documento | Para qué sirve |
+|---|---|
+| [`README.md`](README.md) | Guía de despliegue, arquitectura resumida, API, verificación y solución de problemas |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Arquitectura detallada: flujo paso a paso, contratos entre capas, modelo de datos, motores difusos y decisiones de diseño |
+| [`docs/ESTADO.md`](docs/ESTADO.md) | Estado del proyecto y checklist de las tres entregas |
+| [`docs/matriz_trazabilidad.md`](docs/matriz_trazabilidad.md) | Cada criterio de la guía → archivo que lo cumple → evidencia |
+| [`docs/manual_usuario.md`](docs/manual_usuario.md) | Manual de uso de la interfaz y de la API |
+| [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md) | Plan de construcción (17 pasos) ya ejecutado, con los riesgos y sus soluciones |
+| [`docs/capturas/`](docs/capturas/) | Capturas reales de la interfaz (formulario, carga, dashboards, historial) |
+| [`docs/evidencia/`](docs/evidencia/) | Evidencias verificables: HermiT, contenedores, logs ACL, smoke e2e e informes JSON-LD |
 
 ## Limitaciones
 

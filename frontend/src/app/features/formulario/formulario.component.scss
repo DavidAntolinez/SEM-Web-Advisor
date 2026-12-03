@@ -56,27 +56,5 @@
     font-size: 0.9rem;
   }
 }
-
-.spinner {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: girar 0.8s linear infinite;
-  vertical-align: -2px;
-  margin-right: 4px;
-
-  &.grande {
-    width: 28px;
-    height: 28px;
-    border-color: #c7d2fe;
-    border-top-color: #4338ca;
-    flex: none;
-  }
-}
-
-@keyframes girar {
-  to { transform: rotate(360deg); }
-}
+/* El indicador de carga (.spinner) es compartido por formulario y dashboard,
+   por eso vive en los estilos globales. */

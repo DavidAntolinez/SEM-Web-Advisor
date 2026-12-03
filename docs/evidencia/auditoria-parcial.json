@@ -1,4 +1,4 @@
-﻿// Auditor├¡a PARCIAL: la rama de dise├▒o falla (sin reglas de dise├▒o) y la sem├íntica funciona
+// Auditor├¡a PARCIAL: la rama de dise├▒o falla (sin reglas de dise├▒o) y la sem├íntica funciona
 {
   "status": "partial",
   "error": "diseno: No hay reglas de dise├▒o para la tem├ítica 'tematica-falsa'.",

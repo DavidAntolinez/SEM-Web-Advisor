@@ -1,12 +1,12 @@
-﻿// demo-ok (verde)
+// demo-ok (verde)
 {
-  "_id": "e7af7bad76b44b089afd97f4b85d37b5",
+  "_id": "69ab65b37b3d4e518d4c33215ac5ee4f",
   "url": "http://demo-ok",
   "tematica": "salud",
   "status": "done",
-  "created_at": "2026-12-03T00:53:39+00:00",
-  "started_at": "2026-12-03T00:53:40+00:00",
-  "finished_at": "2026-12-03T00:53:40+00:00",
+  "created_at": "2026-12-03T01:05:38+00:00",
+  "started_at": "2026-12-03T01:05:38+00:00",
+  "finished_at": "2026-12-03T01:05:38+00:00",
   "error": null,
   "@context": [
     "http://schema.org/",
@@ -14,12 +14,12 @@
       "mw": "http://ejemplo.org/mantenimiento_web#"
     }
   ],
-  "@id": "urn:sem-web-advisor:audit:e7af7bad76b44b089afd97f4b85d37b5",
+  "@id": "urn:sem-web-advisor:audit:69ab65b37b3d4e518d4c33215ac5ee4f",
   "@type": [
     "AuditReport",
     "mw:Auditoria"
   ],
-  "dateCreated": "2026-12-03T00:53:40+00:00",
+  "dateCreated": "2026-12-03T01:05:38+00:00",
   "diseno": {
     "clasificacion": "Apropiado",
     "puntuacion": 9,
@@ -154,19 +154,19 @@
         "PostalAddress"
       ]
     },
-    "duracion_ms": 25
+    "duracion_ms": 30
   },
   "site": "http://demo-ok"
 }
 // demo-fallos (rojo)
 {
-  "_id": "ae24603592ac4d5fa5b66ed15487ca5e",
+  "_id": "e47a34162b544049a96215e06a3ec782",
   "url": "http://demo-fallos",
   "tematica": "salud",
   "status": "done",
-  "created_at": "2026-12-03T00:53:42+00:00",
-  "started_at": "2026-12-03T00:53:43+00:00",
-  "finished_at": "2026-12-03T00:53:43+00:00",
+  "created_at": "2026-12-03T01:05:41+00:00",
+  "started_at": "2026-12-03T01:05:42+00:00",
+  "finished_at": "2026-12-03T01:05:42+00:00",
   "error": null,
   "@context": [
     "http://schema.org/",
@@ -174,12 +174,12 @@
       "mw": "http://ejemplo.org/mantenimiento_web#"
     }
   ],
-  "@id": "urn:sem-web-advisor:audit:ae24603592ac4d5fa5b66ed15487ca5e",
+  "@id": "urn:sem-web-advisor:audit:e47a34162b544049a96215e06a3ec782",
   "@type": [
     "AuditReport",
     "mw:Auditoria"
   ],
-  "dateCreated": "2026-12-03T00:53:43+00:00",
+  "dateCreated": "2026-12-03T01:05:42+00:00",
   "diseno": {
     "clasificacion": "Inadecuado",
     "puntuacion": 1,
@@ -439,7 +439,7 @@
       "num_anotaciones_rdfa": 0,
       "tipos_detectados": []
     },
-    "duracion_ms": 35
+    "duracion_ms": 21
   },
   "site": "http://demo-fallos"
 }
