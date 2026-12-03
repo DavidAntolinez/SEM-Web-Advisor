@@ -19,7 +19,7 @@ function quiereEsperar(peticion) {
 /**
  * Espera a que los agentes terminen la auditoría `id` y traduce el resultado a HTTP:
  *  - done / partial → 200 con el informe completo (partial trae `error` de la rama caída).
- *  - error          → 502: los agentes no pudieron auditar el sitio (p. ej. se cayó a mitad).
+ *  - error          → 403/429 si el sitio bloquea; 502 en el resto de fallos.
  *  - sin terminar   → 504: tiempo agotado; el informe seguirá en GET /api/auditorias/:id.
  */
 async function esperarInforme(id) {
@@ -32,12 +32,29 @@ async function esperarInforme(id) {
     );
     if (estado !== 200) return { estado, cuerpo };
     if (cuerpo.status === "error") {
+      // El agente guarda error_tipo cuando el fallo es un bloqueo del sitio
+      // (403/429). Sin ese dato, el fallo se considera del sitio o de la red.
+      const tipos = new Set([
+        "acceso_bloqueado",
+        "limite_peticiones",
+        "tiempo_agotado",
+        "url_caida",
+      ]);
+      const tipo = tipos.has(cuerpo.error_tipo) ? cuerpo.error_tipo : "url_caida";
+      const code =
+        tipo === "acceso_bloqueado"
+          ? 403
+          : tipo === "limite_peticiones"
+            ? 429
+            : tipo === "tiempo_agotado"
+              ? 504
+              : 502;
       return {
-        estado: 502,
+        estado: code,
         cuerpo: {
           error: `Los agentes no pudieron auditar el sitio: ${cuerpo.error || "error desconocido"}`,
-          code: 502,
-          tipo: "url_caida",
+          code,
+          tipo,
           id,
         },
       };
@@ -66,7 +83,8 @@ export function crearRutas() {
    * POST /api/auditar → delega al AgenteGateway.
    *   202 {id, status}            por defecto (el dashboard sondea el estado).
    *   200 {informe}               con ?esperar=true, cuando los agentes terminan.
-   *   400 URL o temática inválida · 502 URL caída · 504 tiempo agotado.
+   *   400 URL/temática inválida · 403 sitio bloqueado · 429 límite de peticiones
+   *   · 502 URL caída · 504 tiempo agotado.
    */
   rutas.post("/auditar", async (peticion, respuesta, siguiente) => {
     const { url, tematica } = peticion.body || {};

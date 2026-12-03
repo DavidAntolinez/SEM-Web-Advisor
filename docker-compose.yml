@@ -62,7 +62,13 @@ services:
       - AUDIT_TIMEOUT=${AUDIT_TIMEOUT:-60}
       - SCRAPER_TIMEOUT=${SCRAPER_TIMEOUT:-10}
       - SONDEO_TIMEOUT=${SONDEO_TIMEOUT:-8}
+      - SCRAPER_VERIFY_SSL=${SCRAPER_VERIFY_SSL:-1}
       - SCRAPER_SSL_FALLBACK=${SCRAPER_SSL_FALLBACK:-1}
+      # Perfiles tolerantes a WAF: cabeceras de navegador + huella TLS curl_cffi.
+      - SCRAPER_USER_AGENT=${SCRAPER_USER_AGENT:-}
+      - SCRAPER_BROWSER_USER_AGENT=${SCRAPER_BROWSER_USER_AGENT:-}
+      - SCRAPER_ACCEPT_LANGUAGE=${SCRAPER_ACCEPT_LANGUAGE:-es-CO,es;q=0.9,en;q=0.8}
+      - SCRAPER_IMPERSONATE=${SCRAPER_IMPERSONATE:-chrome,safari}
       # Solo para la defensa: permite auditar los hosts de la lista blanca
       # (contenedores demo de la red interna). Fuera de esa lista sigue
       # bloqueado localhost y las IPs privadas.

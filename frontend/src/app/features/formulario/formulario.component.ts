@@ -60,6 +60,13 @@ export class FormularioComponent implements OnInit {
             this.error += ' Revisa que la dirección sea correcta y que el sitio esté en línea.';
           } else if (cuerpo?.tipo === 'tiempo_agotado') {
             this.error += ' El sitio es demasiado lento; inténtalo de nuevo más tarde.';
+          } else if (cuerpo?.tipo === 'acceso_bloqueado') {
+            this.error +=
+              ' El sitio bloquea las auditorías automatizadas. ' +
+              'Se intentó con varios perfiles de navegador; prueba más tarde o desde otra red.';
+          } else if (cuerpo?.tipo === 'limite_peticiones') {
+            this.error +=
+              ' El sitio limitó las peticiones (HTTP 429). Espera unos minutos antes de reintentar.';
           } else if (fallo.status === 502 || fallo.status === 504) {
             // Sin `tipo`: el fallo es nuestro (gateway ↔ agentes), no del sitio.
             this.error += ' Comprueba que los contenedores agents y backend estén sanos.';

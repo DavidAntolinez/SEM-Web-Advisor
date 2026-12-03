@@ -94,7 +94,9 @@ class Coordinador(spade.agent.Agent):
                 )
 
                 # --- 3. recolectar los inform en paralelo con timeout ------
-                respuestas, errores, faltan = await self._recolectar(conversacion)
+                respuestas, errores, tipos_errores, faltan = await self._recolectar(
+                    conversacion
+                )
 
                 for rama in faltan:
                     errores.setdefault(
@@ -104,7 +106,13 @@ class Coordinador(spade.agent.Agent):
 
                 # --- 4. consolidar y persistir -----------------------------
                 estado_final = self._consolidar(
-                    doc_id, audit_id, url, tematica, respuestas, errores
+                    doc_id,
+                    audit_id,
+                    url,
+                    tematica,
+                    respuestas,
+                    errores,
+                    tipos_errores,
                 )
                 log.info("[Coordinador] Auditoría %s consolidada: %s", audit_id, estado_final)
             except Exception as exc:
@@ -117,10 +125,11 @@ class Coordinador(spade.agent.Agent):
 
             await asyncio.sleep(0.2)
 
-        async def _recolectar(self, conversacion: str) -> tuple[dict, dict, set]:
+        async def _recolectar(self, conversacion: str) -> tuple[dict, dict, dict, set]:
             """Espera los dos inform de la conversación con timeout global."""
             respuestas: dict[str, dict] = {}
             errores: dict[str, str] = {}
+            tipos_errores: dict[str, str] = {}
             faltan = set(RAMA_POR_JID.values())
             fin = time.monotonic() + TIMEOUT_RESPUESTAS
 
@@ -148,6 +157,9 @@ class Coordinador(spade.agent.Agent):
                     respuestas[rama] = contenido
                 else:
                     errores[rama] = str(contenido.get("error") or "Error desconocido")
+                    tipo = contenido.get("tipo")
+                    if tipo:
+                        tipos_errores[rama] = str(tipo)
                 faltan.discard(rama)
                 log.info(
                     "[Coordinador] ACL inform(%s) recibido de %s (auditoría %s)",
@@ -155,7 +167,7 @@ class Coordinador(spade.agent.Agent):
                     rama,
                     conversacion,
                 )
-            return respuestas, errores, faltan
+            return respuestas, errores, tipos_errores, faltan
 
         # ---------------------------------------------------------------
 
@@ -167,6 +179,7 @@ class Coordinador(spade.agent.Agent):
             tematica: str | None,
             respuestas: dict[str, dict],
             errores: dict[str, str],
+            tipos_errores: dict[str, str] | None = None,
         ) -> str:
             """Consolida las ramas en el informe global y lo guarda en Mongo."""
             sem = respuestas.get("semantico")
@@ -233,15 +246,27 @@ class Coordinador(spade.agent.Agent):
             )
             mongo.guardar_informe(doc_id, informe)
 
+            def _tipo_global() -> str | None:
+                tipos = set((tipos_errores or {}).values())
+                for tipo in (
+                    "acceso_bloqueado",
+                    "limite_peticiones",
+                    "tiempo_agotado",
+                    "url_caida",
+                ):
+                    if tipo in tipos:
+                        return tipo
+                return None
+
             if errores and respuestas:
                 # Una rama falló: informe parcial con el error de esa rama.
                 detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
-                mongo.marcar_parcial(doc_id, detalle)
+                mongo.marcar_parcial(doc_id, detalle, tipo=_tipo_global())
                 return f"partial ({detalle})"
             if errores:
                 # Las dos ramas fallaron: queda el error documentado.
                 detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
-                mongo.marcar_error(doc_id, detalle)
+                mongo.marcar_error(doc_id, detalle, tipo=_tipo_global())
                 return f"error ({detalle})"
             return f"done, índice {indice['indice']} ({color})"
 

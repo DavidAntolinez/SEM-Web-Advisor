@@ -161,10 +161,17 @@ def listar_auditorias(limit: int = 20) -> list[dict]:
     )
 
 
-def marcar_error(audit_id: str, mensaje: str) -> None:
+def marcar_error(audit_id: str, mensaje: str, tipo: str | None = None) -> None:
     _coleccion().update_one(
         {"_id": audit_id},
-        {"$set": {"status": "error", "error": str(mensaje), "finished_at": _ahora()}},
+        {
+            "$set": {
+                "status": "error",
+                "error": str(mensaje),
+                "error_tipo": tipo,
+                "finished_at": _ahora(),
+            }
+        },
     )
 
 
@@ -175,13 +182,14 @@ def marcar_completada(audit_id: str) -> None:
     )
 
 
-def marcar_parcial(audit_id: str, mensaje: str) -> None:
+def marcar_parcial(audit_id: str, mensaje: str, tipo: str | None = None) -> None:
     _coleccion().update_one(
         {"_id": audit_id},
         {
             "$set": {
                 "status": "partial",
                 "error": str(mensaje),
+                "error_tipo": tipo,
                 "finished_at": _ahora(),
             }
         },

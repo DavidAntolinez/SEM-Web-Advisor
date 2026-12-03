@@ -88,6 +88,7 @@ class Semantico(spade.agent.Agent):
                     "audit_id": audit_id,
                     "url": url,
                     "error": str(exc),
+                    "tipo": getattr(exc, "tipo", None),
                     "duracion_ms": int((time.perf_counter() - inicio) * 1000),
                 }
 
