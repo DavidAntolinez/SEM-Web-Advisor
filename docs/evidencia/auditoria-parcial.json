@@ -1,0 +1,20 @@
+﻿// Auditor├¡a PARCIAL: la rama de dise├▒o falla (sin reglas de dise├▒o) y la sem├íntica funciona
+{
+  "status": "partial",
+  "error": "diseno: No hay reglas de dise├▒o para la tem├ítica 'tematica-falsa'.",
+  "indice": {
+    "indice": 1,
+    "semaforo": "verde",
+    "estado": "Excelente",
+    "componentes": {
+      "urgencia_tecnica": 1,
+      "cobertura_semantica": null,
+      "diseno": null
+    },
+    "advertencias": [
+      "Sin datos de: cobertura sem├íntica (entidades), dise├▒o (paleta y tipograf├¡a). El ├¡ndice se calcul├│ con los dem├ís componentes."
+    ]
+  },
+  "semantica_presente": true,
+  "diseno_presente": false
+}

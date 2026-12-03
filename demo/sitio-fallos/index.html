@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!--
+  Página de demo con FALLOS INTENCIONALES para la defensa (Entrega 3):
+  - sin lang, sin descripción, sin canonical
+  - sin JSON-LD / Open Graph / RDFa (entidades ontológicas ausentes)
+  - imágenes sin alt
+  - ~10 div/section sin cerrar (errores de sintaxis, como un HTML pegado a mano)
+  - 3 familias tipográficas no permitidas por la temática salud
+  - paleta ajena (magenta/verde lima) y contraste muy bajo
+-->
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Promo Total Outlet — ¡OFERTAZOS!</title>
+  <style>
+    body {
+      font-family: 'Comic Neue', cursive;
+      background: #00FF00;
+      color: #FF00FF;
+      margin: 0;
+    }
+    h1, h2 { font-family: 'Papyrus', fantasy; color: #77FF00; }
+    .titulo { font-family: 'Impacto', sans-serif; color: #00FF7F; }
+    .texto { color: #999999; background: #777777; } /* contraste ≈ 2.2:1 */
+    .neon { color: #FF4444; background: #8B008B; }
+    .tarjeta { border: 3px dashed #FF00FF; padding: 0.5rem; margin: 0.4rem; }
+  </style>
+</head>
+<body>
+  <div class="promo">
+    <h1>¡GRAN VENTA TOTAL DEL SIGLO!</h1>
+
+    <section id="electrónica">
+      <h2 class="titulo">Electrónica</h2>
+      <div class="tarjeta">
+        <img src="telefono.jpg">
+        <p class="texto">Teléfono Galaxia S25 — 50% dcto.</p>
+      <!-- </div> olvidado -->
+      <div class="tarjeta">
+        <img src="tablet.jpg">
+        <p class="texto">Tablet MegaPad — 40% dcto.</p>
+      <!-- </div> olvidado -->
+      <div class="tarjeta">
+        <img src="audifonos.jpg">
+        <p class="texto">Audífonos TurboBass — 30% dcto.</p>
+      <!-- </div> olvidado -->
+    <!-- </section> olvidado -->
+
+    <section id="ropa">
+      <h2 class="titulo">Ropa y calzado</h2>
+      <div class="tarjeta">
+        <img src="zapatos.jpg">
+        <p class="neon">Zapatos RunFast — 60% dcto.</p>
+      <!-- </div> olvidado -->
+      <div class="tarjeta">
+        <img src="chaqueta.jpg">
+        <p class="neon">Chaqueta NorteStorm — 45% dcto.</p>
+      <!-- </div> olvidado -->
+      <div class="tarjeta">
+        <img src="camiseta.jpg">
+        <p class="neon">Camisetas 3x2 — lleve 4 pague 3.</p>
+      <!-- </div> olvidado -->
+    <!-- </section> olvidado -->
+
+    <section id="hogar">
+      <h2 class="titulo">Hogar</h2>
+      <div class="tarjeta">
+        <img src="olla.jpg">
+        <p class="texto">Olla programable — 35% dcto.</p>
+      <!-- </div> olvidado -->
+      <div class="tarjeta">
+        <img src="ventilador.jpg">
+        <p class="texto">Ventilador Torbellino — 25% dcto.</p>
+      <!-- </div> olvidado -->
+    <!-- </section> olvidado -->
+
+    <h2>Registro para ofertas</h2>
+    <form>
+      <input name="correo" type="email" placeholder="Tu correo">
+      <input name="telefono" type="text" placeholder="Tu teléfono">
+      <input name="ciudad" type="text" placeholder="Tu ciudad">
+    </form>
+  <!-- </div> del banner promocional olvidado -->
+</body>
+</html>

@@ -1,14 +1,19 @@
-# Capturas del manual
+# Capturas para la entrega
 
-El manual (`../manual_usuario.md`) usa **solo capturas de pantalla** (sin video).
-Tras levantar el sistema, guarda aquí las imágenes con estos nombres exactos:
+Capturas sugeridas (Windows: `Win + Shift + S`; se guardan en esta carpeta):
 
-| Archivo | Qué capturar |
-|---|---|
-| `01-formulario.png` | Página de inicio con el campo de URL y el botón *Auditar sitio*. |
-| `02-dashboard.png` | Dashboard con el veredicto, las cuatro métricas y la explicación semántica. |
-| `03-recomendacion.png` | Una recomendación desplegada donde se vea el texto «¿Por qué?». |
-| `04-mongo-compass.png` | MongoDB Compass mostrando un documento de la colección `reports` con su `@context`. |
-| `05-logs-acl.png` | Terminal de los agentes con los mensajes `ACL inform(metricas)` e `inform(diagnostico)`. |
+1. `01-formulario.png` — «Nueva auditoría» con URL y selector de temática (Angular).
+2. `02-cargando.png` — el indicador «Analizando la página…» durante el análisis concurrente.
+3. `03-dashboard-verde.png` — informe de `demo-ok`: semáforo verde, índice, gráfica de
+   subíndices, entidades presentes y diseño Apropiado.
+4. `04-dashboard-rojo.png` — informe de `demo-fallos`: semáforo rojo, entidades
+   faltantes, hallazgos y recomendaciones con prioridad.
+5. `05-historial.png` — historial con auditorías previas sin re-escanear.
+6. `06-mongo-compass.png` — colección `Auditorias` en Compass con el informe JSON-LD
+   embebido (campos `semantica`, `diseno`, `indice`, `recommendations`).
+7. `07-logs-acl.png` — `docker logs sem_web_advisor_agents` con el intercambio
+   request/inform (equivalente textual: `../evidencia/logs-acl.txt`).
+8. `08-compose-ps.png` — `docker compose ps` con los 5 contenedores healthy.
+9. `09-postman.png` — POST /api/auditar → 202 y GET /api/auditorias/{id} → informe.
 
-Recomendación: PNG a 1440 px de ancho como máximo, para que el manual no pese demasiado.
+Las evidencias textuales ya están en [`../evidencia/`](../evidencia/).

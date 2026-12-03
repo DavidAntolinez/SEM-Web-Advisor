@@ -1,0 +1,445 @@
+﻿// demo-ok (verde)
+{
+  "_id": "e7af7bad76b44b089afd97f4b85d37b5",
+  "url": "http://demo-ok",
+  "tematica": "salud",
+  "status": "done",
+  "created_at": "2026-12-03T00:53:39+00:00",
+  "started_at": "2026-12-03T00:53:40+00:00",
+  "finished_at": "2026-12-03T00:53:40+00:00",
+  "error": null,
+  "@context": [
+    "http://schema.org/",
+    {
+      "mw": "http://ejemplo.org/mantenimiento_web#"
+    }
+  ],
+  "@id": "urn:sem-web-advisor:audit:e7af7bad76b44b089afd97f4b85d37b5",
+  "@type": [
+    "AuditReport",
+    "mw:Auditoria"
+  ],
+  "dateCreated": "2026-12-03T00:53:40+00:00",
+  "diseno": {
+    "clasificacion": "Apropiado",
+    "puntuacion": 9,
+    "paleta": 1,
+    "tipografia": 1,
+    "contraste_min": 5.13,
+    "contraste_requerido": 4.5,
+    "familias": [
+      "Roboto"
+    ],
+    "num_familias": 1,
+    "colores": [
+      "#0B5FFF",
+      "#FFFFFF",
+      "#E8F1FF",
+      "#1F2937"
+    ],
+    "hojas_css": 0,
+    "regla": "Salud y cl├¡nicas"
+  },
+  "indice": {
+    "indice": 0.7,
+    "semaforo": "verde",
+    "estado": "Excelente",
+    "componentes": {
+      "urgencia_tecnica": 1,
+      "cobertura_semantica": 10,
+      "diseno": 9
+    },
+    "advertencias": []
+  },
+  "metrics": {
+    "loadTimeSeconds": 0.01,
+    "syntaxErrors": 0,
+    "imagesWithoutAlt": 0,
+    "httpStatus": 200,
+    "sslVerified": true,
+    "sslInvalid": false,
+    "tamano_html": 3361,
+    "redirecciones": 0,
+    "enlaces_sin_destino": 0,
+    "formularios_sin_etiqueta": 0,
+    "sin_idioma": false,
+    "sin_titulo": false,
+    "sin_descripcion": false,
+    "sin_canonical": false
+  },
+  "mw:detectaProblema": [],
+  "mw:tieneEstado": {
+    "@id": "mw:Excelente"
+  },
+  "recommendations": [
+    {
+      "@id": "mw:MonitorearSitio",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Programar auditor├¡as peri├│dicas",
+      "mw:descripcion": "Repetir esta auditor├¡a cada mes y despu├®s de cada cambio importante permite detectar a tiempo si la p├ígina se vuelve lenta o pierde accesibilidad.",
+      "mw:prioridad": "Baja",
+      "mw:aplicaA": {
+        "@id": "mw:Rendimiento"
+      },
+      "mw:resuelve": [],
+      "explicacion": "No se detectaron problemas concretos en la p├ígina. Para un sitio en estado Excelente, la ontolog├¡a sugiere esta acci├│n de Rendimiento (prioridad baja)."
+    },
+    {
+      "@id": "mw:MejorarContraste",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Revisar el contraste de textos",
+      "mw:descripcion": "El contraste no se puede medir solo con el HTML, as├¡ que conviene revisarlo a mano: un contraste insuficiente dificulta la lectura a personas con baja visi├│n; se recomienda una relaci├│n m├¡nima de 4.5 a 1.",
+      "mw:prioridad": "Baja",
+      "mw:aplicaA": {
+        "@id": "mw:Accesibilidad"
+      },
+      "mw:resuelve": [],
+      "explicacion": "No se detectaron problemas concretos en la p├ígina. Para un sitio en estado Excelente, la ontolog├¡a sugiere esta acci├│n de Accesibilidad (prioridad baja)."
+    }
+  ],
+  "result": {
+    "status": "Al D├¡a",
+    "priority": "Baja",
+    "level": "Al d├¡a",
+    "score": 0.7,
+    "tags": [
+      "Accesibilidad",
+      "Rendimiento"
+    ],
+    "findings": [],
+    "warnings": [],
+    "explanation": "├ìndice global de mantenimiento 0.7/10 (bajo es mejor), sem├íforo verde y estado Excelente seg├║n la ontolog├¡a. Combina 40 % urgencia t├®cnica, 30 % cobertura sem├íntica y 30 % calidad de dise├▒o.",
+    "scoreBasis": "├¡ndice global: 40 % urgencia t├®cnica, 30 % cobertura sem├íntica y 30 % calidad de dise├▒o (alto = peor)",
+    "trafficLight": "verde"
+  },
+  "semantica": {
+    "entidades": {
+      "presentes": [
+        {
+          "id": "EntidadMedica",
+          "tipo": "schema:MedicalOrganization",
+          "obligatoria": true
+        },
+        {
+          "id": "EntidadMedico",
+          "tipo": "schema:Physician",
+          "obligatoria": false
+        }
+      ],
+      "faltantes": []
+    },
+    "metadatos": {
+      "num_bloques_jsonld": 2,
+      "bloques_jsonld": [
+        {
+          "tipo": "MedicalOrganization",
+          "nombre": "Cl├â┬¡nica Salud Vital"
+        },
+        {
+          "tipo": "Physician",
+          "nombre": "Dra. Andrea R├â┬¡os"
+        }
+      ],
+      "opengraph": {
+        "og:title": "Cl├â┬¡nica Salud Vital",
+        "og:type": "website",
+        "og:url": "http://demo-ok/",
+        "og:description": "Medicina familiar, pediatr├â┬¡a y medicina deportiva."
+      },
+      "num_anotaciones_rdfa": 1,
+      "tipos_detectados": [
+        "MedicalClinic",
+        "MedicalOrganization",
+        "Physician",
+        "PostalAddress"
+      ]
+    },
+    "duracion_ms": 25
+  },
+  "site": "http://demo-ok"
+}
+// demo-fallos (rojo)
+{
+  "_id": "ae24603592ac4d5fa5b66ed15487ca5e",
+  "url": "http://demo-fallos",
+  "tematica": "salud",
+  "status": "done",
+  "created_at": "2026-12-03T00:53:42+00:00",
+  "started_at": "2026-12-03T00:53:43+00:00",
+  "finished_at": "2026-12-03T00:53:43+00:00",
+  "error": null,
+  "@context": [
+    "http://schema.org/",
+    {
+      "mw": "http://ejemplo.org/mantenimiento_web#"
+    }
+  ],
+  "@id": "urn:sem-web-advisor:audit:ae24603592ac4d5fa5b66ed15487ca5e",
+  "@type": [
+    "AuditReport",
+    "mw:Auditoria"
+  ],
+  "dateCreated": "2026-12-03T00:53:43+00:00",
+  "diseno": {
+    "clasificacion": "Inadecuado",
+    "puntuacion": 1,
+    "paleta": 0,
+    "tipografia": 0,
+    "contraste_min": 1.57,
+    "contraste_requerido": 4.5,
+    "familias": [
+      "Comic Neue",
+      "Impacto",
+      "Papyrus"
+    ],
+    "num_familias": 3,
+    "colores": [
+      "#FF00FF",
+      "#00FF00",
+      "#77FF00",
+      "#00FF7F",
+      "#999999",
+      "#777777",
+      "#FF4444",
+      "#8B008B"
+    ],
+    "hojas_css": 0,
+    "regla": "Salud y cl├¡nicas"
+  },
+  "indice": {
+    "indice": 7.17,
+    "semaforo": "rojo",
+    "estado": "Critico",
+    "componentes": {
+      "urgencia_tecnica": 3.67,
+      "cobertura_semantica": 0,
+      "diseno": 1
+    },
+    "advertencias": []
+  },
+  "metrics": {
+    "loadTimeSeconds": 0.01,
+    "syntaxErrors": 12,
+    "imagesWithoutAlt": 8,
+    "httpStatus": 200,
+    "sslVerified": true,
+    "sslInvalid": false,
+    "tamano_html": 2955,
+    "redirecciones": 0,
+    "enlaces_sin_destino": 0,
+    "formularios_sin_etiqueta": 3,
+    "sin_idioma": true,
+    "sin_titulo": false,
+    "sin_descripcion": true,
+    "sin_canonical": true
+  },
+  "mw:detectaProblema": [
+    {
+      "@id": "mw:MarcadoSinCerrar"
+    },
+    {
+      "@id": "mw:ImagenSinAlt"
+    },
+    {
+      "@id": "mw:CampoSinEtiqueta"
+    },
+    {
+      "@id": "mw:IdiomaNoDeclarado"
+    },
+    {
+      "@id": "mw:DescripcionAusente"
+    },
+    {
+      "@id": "mw:CanonicalAusente"
+    },
+    {
+      "@id": "mw:EntidadesFaltantes"
+    },
+    {
+      "@id": "mw:DisenoInadecuado"
+    }
+  ],
+  "mw:tieneEstado": {
+    "@id": "mw:Critico"
+  },
+  "recommendations": [
+    {
+      "@id": "mw:CorregirHTML",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Corregir errores de marcado HTML",
+      "mw:descripcion": "Las etiquetas sin cerrar o mal anidadas dificultan el rastreo de los motores de b├║squeda y pueden romper la maquetaci├│n.",
+      "mw:prioridad": "Alta",
+      "mw:aplicaA": {
+        "@id": "mw:SEO"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:MarcadoSinCerrar"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Etiquetas HTML sin cerrar┬╗. Seg├║n la ontolog├¡a, este problema de SEO se resuelve con esta acci├│n (prioridad alta). Adem├ís, es una acci├│n clave para un sitio en estado Cr├¡tico."
+    },
+    {
+      "@id": "mw:AgregarAlt",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "A├▒adir texto alternativo a las im├ígenes",
+      "mw:descripcion": "Las im├ígenes sin el atributo alt no pueden ser interpretadas por lectores de pantalla y pierden contexto en buscadores. Si una imagen es solo decorativa, usa alt=\"\" para que se ignore.",
+      "mw:prioridad": "Alta",
+      "mw:aplicaA": {
+        "@id": "mw:Accesibilidad"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:ImagenSinAlt"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Im├ígenes sin texto alternativo┬╗. Seg├║n la ontolog├¡a, este problema de Accesibilidad se resuelve con esta acci├│n (prioridad alta)."
+    },
+    {
+      "@id": "mw:CompletarMetadatos",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Completar los metadatos con las entidades de la tem├ítica",
+      "mw:descripcion": "Faltan entidades que la tem├ítica espera en los metadatos estructurados. A├▒ade un bloque JSON-LD (o anotaciones RDFa) con las entidades requeridas, por ejemplo MedicalOrganization para una p├ígina de salud.",
+      "mw:prioridad": "Alta",
+      "mw:aplicaA": {
+        "@id": "mw:SEO"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:EntidadesFaltantes"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Entidades ontol├│gicas requeridas ausentes en los metadatos┬╗. Seg├║n la ontolog├¡a, este problema de SEO se resuelve con esta acci├│n (prioridad alta)."
+    },
+    {
+      "@id": "mw:AjustarDiseno",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Ajustar paleta y tipograf├¡a a la tem├ítica",
+      "mw:descripcion": "El dise├▒o no sigue las reglas de la tem├ítica: revisa la paleta crom├ítica (colores y contraste) y usa solo las familias tipogr├íficas permitidas dentro del m├íximo declarado.",
+      "mw:prioridad": "Media",
+      "mw:aplicaA": {
+        "@id": "mw:Accesibilidad"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:DisenoInadecuado"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Dise├▒o inadecuado para la tem├ítica (paleta o tipograf├¡a)┬╗. Seg├║n la ontolog├¡a, este problema de Accesibilidad se resuelve con esta acci├│n (prioridad media)."
+    },
+    {
+      "@id": "mw:EtiquetarCampos",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Etiquetar los campos de los formularios",
+      "mw:descripcion": "Cada campo necesita un label asociado (o un aria-label) para que las personas que usan lectores de pantalla sepan qu├® dato deben escribir.",
+      "mw:prioridad": "Media",
+      "mw:aplicaA": {
+        "@id": "mw:Accesibilidad"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:CampoSinEtiqueta"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Campos de formulario sin etiqueta┬╗. Seg├║n la ontolog├¡a, este problema de Accesibilidad se resuelve con esta acci├│n (prioridad media)."
+    },
+    {
+      "@id": "mw:OptimizarTitulos",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Mejorar t├¡tulos y descripciones",
+      "mw:descripcion": "Un t├¡tulo ├║nico y una meta descripci├│n por p├ígina mejoran el posicionamiento y ayudan al usuario a identificar el contenido en los resultados de b├║squeda.",
+      "mw:prioridad": "Media",
+      "mw:aplicaA": {
+        "@id": "mw:SEO"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:DescripcionAusente"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Falta la meta descripci├│n┬╗. Seg├║n la ontolog├¡a, este problema de SEO se resuelve con esta acci├│n (prioridad media)."
+    },
+    {
+      "@id": "mw:AnadirLang",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Declarar el idioma de la p├ígina",
+      "mw:descripcion": "A├▒adir lang=\"es\" en la etiqueta html permite a los lectores de pantalla elegir la pronunciaci├│n correcta. Es un problema de accesibilidad, no de sintaxis.",
+      "mw:prioridad": "Baja",
+      "mw:aplicaA": {
+        "@id": "mw:Accesibilidad"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:IdiomaNoDeclarado"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Idioma del documento no declarado (lang)┬╗. Seg├║n la ontolog├¡a, este problema de Accesibilidad se resuelve con esta acci├│n (prioridad baja)."
+    },
+    {
+      "@id": "mw:AnadirCanonical",
+      "@type": "mw:Recomendacion",
+      "mw:titulo": "Definir la URL can├│nica",
+      "mw:descripcion": "A├▒adir link rel=\"canonical\" evita que los rastreadores traten variantes de la misma p├ígina como contenido duplicado.",
+      "mw:prioridad": "Baja",
+      "mw:aplicaA": {
+        "@id": "mw:SEO"
+      },
+      "mw:resuelve": [
+        {
+          "@id": "mw:CanonicalAusente"
+        }
+      ],
+      "explicacion": "Se detect├│ ┬½Falta la URL can├│nica┬╗. Seg├║n la ontolog├¡a, este problema de SEO se resuelve con esta acci├│n (prioridad baja)."
+    }
+  ],
+  "result": {
+    "status": "Necesita Mantenimiento",
+    "priority": "Alta",
+    "level": "Urgente",
+    "score": 7.17,
+    "tags": [
+      "Accesibilidad",
+      "SEO"
+    ],
+    "findings": [
+      "Etiquetas HTML sin cerrar",
+      "Im├ígenes sin texto alternativo",
+      "Campos de formulario sin etiqueta",
+      "Idioma del documento no declarado (lang)",
+      "Falta la meta descripci├│n",
+      "Falta la URL can├│nica",
+      "Entidades ontol├│gicas requeridas ausentes en los metadatos",
+      "Dise├▒o inadecuado para la tem├ítica (paleta o tipograf├¡a)"
+    ],
+    "warnings": [],
+    "explanation": "├ìndice global de mantenimiento 7.17/10 (bajo es mejor), sem├íforo rojo y estado Critico seg├║n la ontolog├¡a. Combina 40 % urgencia t├®cnica, 30 % cobertura sem├íntica y 30 % calidad de dise├▒o.",
+    "scoreBasis": "├¡ndice global: 40 % urgencia t├®cnica, 30 % cobertura sem├íntica y 30 % calidad de dise├▒o (alto = peor)",
+    "trafficLight": "rojo"
+  },
+  "semantica": {
+    "entidades": {
+      "presentes": [],
+      "faltantes": [
+        {
+          "id": "EntidadMedica",
+          "tipo": "schema:MedicalOrganization",
+          "obligatoria": true
+        },
+        {
+          "id": "EntidadMedico",
+          "tipo": "schema:Physician",
+          "obligatoria": false
+        }
+      ]
+    },
+    "metadatos": {
+      "num_bloques_jsonld": 0,
+      "bloques_jsonld": [],
+      "opengraph": {},
+      "num_anotaciones_rdfa": 0,
+      "tipos_detectados": []
+    },
+    "duracion_ms": 35
+  },
+  "site": "http://demo-fallos"
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Clínica Salud Vital — Medicina familiar en Bogotá</title>
+  <meta name="description" content="Clínica Salud Vital: medicina familiar, pediatría y medicina deportiva. Agenda tu cita en línea con nuestros especialistas.">
+  <link rel="canonical" href="http://demo-ok/">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Clínica Salud Vital">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="http://demo-ok/">
+  <meta property="og:description" content="Medicina familiar, pediatría y medicina deportiva.">
+
+  <!-- JSON-LD: entidades requeridas por la temática salud -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "MedicalOrganization",
+        "name": "Clínica Salud Vital",
+        "url": "http://demo-ok/",
+        "telephone": "+57 601 555 0199",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Bogotá",
+          "addressCountry": "CO"
+        }
+      },
+      {
+        "@type": "Physician",
+        "name": "Dra. Andrea Ríos",
+        "medicalSpecialty": "FamilyMedicine",
+        "worksFor": { "@id": "http://demo-ok/#clinica" }
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    /* Paleta de la temática salud (ReglasTematicas): azul confianza. */
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: #FFFFFF;
+      color: #1F2937; /* contraste alto sobre blanco: 14.7 */
+      margin: 0;
+    }
+    header, footer {
+      background: #0B5FFF;
+      color: #FFFFFF;
+      padding: 1rem 1.5rem;
+    }
+    .banner {
+      background: #E8F1FF;
+      padding: 1.2rem 1.5rem;
+      border-left: 6px solid #0B5FFF;
+    }
+    main { padding: 0 1.5rem 2rem; }
+    .tarjeta {
+      border: 1px solid #E8F1FF;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+    input { padding: 0.5rem; border: 1px solid #0B5FFF; border-radius: 6px; }
+    button {
+      background: #0B5FFF; color: #FFFFFF; border: 0;
+      border-radius: 8px; padding: 0.6rem 1.2rem; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Clínica Salud Vital</h1>
+    <p>MEDICINA FAMILIAR · PEDIATRÍA · MEDICINA DEPORTIVA</p>
+  </header>
+
+  <div class="banner">
+    Atención integral para toda la familia, con especialistas certificados.
+  </div>
+
+  <main>
+    <div vocab="https://schema.org/" typeof="MedicalClinic" resource="#clinica">
+      <span property="name" content="Clínica Salud Vital"></span>
+      <h2>Nuestros servicios</h2>
+      <ul>
+        <li>Medicina familiar y consulta general</li>
+        <li>Pediatría y control de crecimiento</li>
+        <li>Medicina deportiva y fisioterapia</li>
+      </ul>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Agenda tu cita</h3>
+      <img src="clinica.jpg" alt="Recepción de la Clínica Salud Vital">
+      <form>
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="correo" type="email" placeholder="tucorreo@ejemplo.com">
+        <button type="submit">Agendar</button>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    <p>Clínica Salud Vital · Bogotá, Colombia · Tel. +57 601 555 0199</p>
+  </footer>
+</body>
+</html>

@@ -1,63 +1,89 @@
-# Estado del proyecto — cierre de la Entrega 1
+# Estado del proyecto — Guía de entregas 2026 completa
 
 ## Fecha
-26/11/2026
+02/12/2026
 
-## Entrega 1 — checklist de la guía
+## Resumen
 
-| Criterio de la guía | Estado | Evidencia / archivo |
-|---|---|---|
-| `docker compose up -d` levanta MongoDB y XMPP sin errores | ✅ | `docker compose ps`: `mongo` y `xmpp` en `healthy` |
-| 3 JID activos (`coordinador`, `semantico`, `diseno` @localhost) | ✅ | `docker compose exec xmpp ejabberdctl registered_users localhost` devuelve los 3 |
-| Ontología `.owl` válida con razonador | ✅ | `python ontology/validar_owl.py` → HermiT, 0 inconsistencias (`docs/evidencia/hermit.txt`) |
-| Ontología con al menos 2 temáticas | ✅ | `Salud` y `EducacionUniversitaria` en `ontology/mantenimiento_web.owl` v2.0 |
-| `ReglasTematicas` con al menos 2 documentos | ✅ | `db/mongo-init.js`; verificado con `countDocuments()` = 2 |
-| Script de inicialización de la base de datos | ✅ | `db/mongo-init.js` montado en `docker-entrypoint-initdb.d` |
-| Esquema de reglas con paletas, tipografías y entidades | ✅ | `db/mongo-init.js` (salud y educación) |
-
-## Infraestructura verificada
+Las **tres entregas** de la guía están completas y verificadas con el ecosistema
+dockerizado de 5 contenedores (más 2 de demo) y una prueba de humo de punta a punta.
 
 ```
-sem_web_advisor_mongo   mongo:7                              Up (healthy)   0.0.0.0:27017->27017
-sem_web_advisor_xmpp    ghcr.io/processone/ejabberd:latest   Up (healthy)   0.0.0.0:5222->5222, 5280
+NAME                              STATUS
+sem_web_advisor_agents            Up (healthy)
+sem_web_advisor_backend           Up (healthy)
+sem_web_advisor_demo_fallos       Up
+sem_web_advisor_demo_ok           Up
+sem_web_advisor_frontend          Up (healthy)
+sem_web_advisor_mongo             Up (healthy)
+sem_web_advisor_xmpp              Up (healthy)
 ```
 
-- XMPP: ejabberd 26.9.0. Los usuarios se registran de forma idempotente con `CTL_ON_START` (prefijo `!` para ignorar el fallo si ya existen).
-- MongoDB: `sem_web_advisor` con `ReglasTematicas` sembrada. El servicio define `MONGO_INITDB_DATABASE`, de modo que `docker-entrypoint-initdb.d/mongo-init.js` escribe en la base que usa la aplicación y no en `test`. Verificado con un arranque limpio (`docker compose down -v && docker compose up -d`): quedan 2 documentos en `sem_web_advisor.ReglasTematicas`.
+## Checklist literal de la guía
 
-## Código actualizado
+### Entrega 1 — Cimientos, ontología e infraestructura (10 %) ✅
 
-| Archivo | Cambio |
-|---|---|
-| `docker-compose.yml` | ejabberd con `CTL_ON_START` idempotente; healthcheck corregido; red `semnet` |
-| `db/mongo.py` | colección `Auditorias`, estados `pending/processing/done/partial/error`, `tematica`, índices, migración legacy, reencolado de colgadas |
-| `db/mongo-init.js` | seed de `ReglasTematicas` (salud, educación) |
-| `ontology/mantenimiento_web.owl` | v2.0: `Tematica`, `EntidadRequerida`, `PaletaCromatica`, `Tipografia`, `ReglaTematica`, `CriterioDiseno`; individuos y relaciones por temática |
-| `ontology/validar_owl.py` | validación con HermiT vía `owlready2` |
-| `core/ontology.py` | consultas por temática: entidades, paleta, tipografías, criterio y `entidades_faltantes` |
-| `tests/test_ontology.py` | tests de temáticas, entidades, paleta, tipografías y puntuación |
-| `requirements.txt` | `cssutils`, `owlready2` |
-| `README.md` | ejecución con ejabberd, verificación y validación de ontología |
+- [x] `docker compose up -d` levanta Mongo + XMPP sin errores.
+- [x] 3 JID activos (`coordinador@`, `semantico@`, `diseno@localhost`).
+- [x] `.owl` abre en Protégé y HermiT no reporta inconsistencias (v2.1).
+- [x] `ReglasTematicas` con 2 documentos según el esquema (salud y educación).
+- [x] Script de inicialización (`db/mongo-init.js` en `docker-entrypoint-initdb.d`).
+
+### Entrega 2 — Núcleo multiagente e IA (15 %) ✅
+
+- [x] Contenedor de agentes integrado al compose, conectado a XMPP (puente socat) y Mongo.
+- [x] Logs con `request` del coordinador y respuestas `inform` paralelas con timeout
+      (`AUDIT_TIMEOUT`, 60 s) — `docs/evidencia/logs-acl.txt`.
+- [x] Análisis semántico: `core/metadatos.py` (JSON-LD/OG/RDFa) + cruce con las
+      entidades de la ontología (presentes y faltantes).
+- [x] Inferencia difusa UI/UX: `core/fuzzy.py` (paleta + tipografía → Apropiado/
+      Aceptable/Inadecuado) con umbrales de `ReglasTematicas`.
+- [x] Endpoint interno (`agents/api.py`, Flask :8000) que genera documentos
+      completos en `Auditorias` (verificado con Postman/curl en el smoke).
+
+### Entrega 3 — API Gateway, dashboard e integración total (25 %) ✅
+
+- [x] `docker compose up --build` levanta los 5 contenedores en la red `semnet`.
+- [x] Express valida URL/temática, gestiona errores (400/404/502/504) y devuelve JSON limpio.
+- [x] Angular: URL + temática, indicador de carga, gráfica de subíndices (Chart.js),
+      semáforo verde/amarillo/rojo, entidades faltantes y recomendaciones con «¿por qué?».
+- [x] Historial que abre informes guardados sin volver a escanear.
+- [x] Demo en vivo: `demo-ok` (verde, índice 0.7) y `demo-fallos` (rojo, índice 7.17).
 
 ## Pruebas
 
-```
-pytest → 71 passed
-```
+- `pytest` → **136 passed** (metadatos, css, difusa técnica y de diseño, puntuación,
+  ontología, scraper, jsonld, contrato de la API interna).
+- `.\scripts\smoke.ps1` → **SMOKE COMPLETO: todo OK** (e2e por el nginx del frontend).
+- HermiT → **0 inconsistencias** (`docs/evidencia/hermit.txt`).
 
-## Qué sigue (Entregas 2 y 3)
+## Evidencias (`docs/evidencia/`)
 
-1. `core/metadatos.py` (JSON-LD, Open Graph, RDFa) y `core/css.py` (colores, fuentes, contraste).
-2. Difusa de diseño + índice global (`core/puntuacion.py`).
-3. Agentes `coordinador`, `semantico`, `diseno` con `request`/`inform` en paralelo y timeout.
-4. `agents/api.py` (endpoint interno) y contenedor `agents` con dos procesos.
-5. Express (`gateway/`) y Angular (`frontend/`).
-6. Compose final de 5 contenedores, páginas demo y pruebas e2e.
+| Archivo | Contenido |
+|---|---|
+| `hermit.txt` | Validación de la ontología v2.1 con el razonador |
+| `compose-ps.txt` | Los 7 contenedores del ecosistema completo |
+| `logs-acl.txt` | Coreografía FIPA-ACL: request → inform×2 → consolidación |
+| `smoke-e2e.txt` | Prueba de humo de punta a punta (todas las comprobaciones OK) |
+| `auditorias-demo.json` | Informes JSON-LD consolidados de demo-ok y demo-fallos |
+| `entrega1.txt` | Evidencias de la Entrega 1 (arranque limpio) |
 
-El plan detallado, sin plazos, está en `docs/PLAN_DE_TRABAJO.md`.
+## Qué se construyó en este cierre (Entregas 2 y 3)
 
-## Nota sobre el arranque limpio
+| Pieza | Archivos |
+|---|---|
+| Metadatos semánticos | `core/metadatos.py` |
+| Motor de estilos | `core/css.py` (colores, familias, contraste W3C, puntuaciones) |
+| Difusa de diseño | `core/fuzzy.py` (`evaluar_diseno`, 9 reglas) |
+| Índice global y semáforo | `core/puntuacion.py` |
+| Ontología ampliada | entidades `Physician`/`Course`, problemas `entidades_faltantes` y `diseno_inadecuado` con sus recomendaciones |
+| Agentes SPADE | `agents/coordinador.py`, `agents/semantico.py`, `agents/diseno.py`, `agents/messages.py` (request/inform + conversation-id), `agents/launcher.py` |
+| API interna del AgenteGateway | `agents/api.py` (:8000) |
+| Contenedor de agentes | `agents/Dockerfile` + `agents/start.sh` (dos procesos + socat) |
+| API Gateway | `gateway/` (Express, errores normalizados, sin acceso a Mongo) |
+| Dashboard | `frontend/` (Angular 20 standalone + strict, Chart.js, nginx) |
+| Demo de defensa | `demo/sitio-ok/`, `demo/sitio-fallos/` + perfil `demo` del compose |
+| Pruebas e2e | `scripts/smoke.ps1`, `scripts/smoke.sh` |
 
-Verificado con `docker compose down -v && docker compose up -d`: el sistema vuelve a levantar Mongo y ejabberd en estado `healthy`, registra las 3 cuentas XMPP y siembra las 2 reglas temáticas sin intervención manual. Es la prueba de que el arranque limpio cumple la Entrega 1.
-
-Si solo se hace `docker compose down` (sin `-v`), el volumen persiste y el seed no se vuelve a ejecutar, que es el comportamiento normal de MongoDB; las reglas siguen cargadas.
+Se retiraron los agentes MVP (`analista`, `experto`, `notificador`) y la interfaz
+Jinja de `app/`, como pedía el plan (paso 17).

@@ -117,8 +117,17 @@ def _saturacion(rgb: tuple[int, int, int]) -> float:
 
 
 def es_cromatico(rgb: tuple[int, int, int]) -> bool:
-    """Blanco, negro y grises son universales: no cuentan para la paleta."""
-    return _saturacion(rgb) >= 0.15
+    """Blanco, negro y grises son universales: no cuentan para la paleta.
+
+    Se descartan los colores «neutros con matiz» típicos de cualquier web:
+    - saturación < 0.25 (grises claros y medios);
+    - luminancia < 0.08 (azulitos de texto casi negros, p. ej. #1F2937);
+    - luminancia > 0.92 (fondos casi blancos con un matiz).
+    """
+    if _saturacion(rgb) < 0.25:
+        return False
+    lum = _luminancia(rgb)
+    return 0.08 <= lum <= 0.92
 
 
 # ------------------------------------------------------------------- contraste

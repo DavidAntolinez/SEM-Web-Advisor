@@ -42,6 +42,10 @@ def test_es_cromatico():
     assert not es_cromatico((255, 255, 255))  # blanco
     assert not es_cromatico((128, 128, 128))  # gris
     assert not es_cromatico((0, 0, 0))       # negro
+    # Azul pizarra de texto (tipo #1F2937): matiz, pero casi negro.
+    assert not es_cromatico((31, 41, 55))
+    # Magenta intenso (tipo #FF00FF): sí cuenta.
+    assert es_cromatico((255, 0, 255))
 
 
 def test_contraste_w3c():

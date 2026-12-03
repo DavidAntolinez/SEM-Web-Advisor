@@ -1,0 +1,17 @@
+<div class="shell">
+  <header class="cabecera-app">
+    <a routerLink="/" class="marca">SEM-Web-Advisor</a>
+    <nav>
+      <a routerLink="/">Nueva auditoría</a>
+      <a routerLink="/historial">Historial</a>
+    </nav>
+  </header>
+
+  <main>
+    <router-outlet />
+  </main>
+
+  <footer>
+    <p>Sistema inteligente de mantenimiento web semántico · {{ anio }}</p>
+  </footer>
+</div>

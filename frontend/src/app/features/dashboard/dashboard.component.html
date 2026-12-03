@@ -1,0 +1,171 @@
+<section class="dashboard">
+  <!-- Indicador de carga durante el análisis concurrente -->
+  @if (analizando) {
+    <div class="cargando" role="status" aria-live="polite">
+      <span class="spinner grande" aria-hidden="true"></span>
+      <p>Analizando la página… El coordinador espera en paralelo al agente
+        semántico y al de diseño. Esto puede tardar hasta un minuto.</p>
+    </div>
+  }
+
+  @if (errorCarga) {
+    <p class="error" role="alert">{{ errorCarga }}</p>
+  }
+
+  @if (informe; as inf) {
+    @if (inf.status === 'error' || inf.status === 'partial') {
+      <div class="aviso parcial" role="alert">
+        @if (inf.status === 'partial') {
+          <strong>Informe parcial.</strong>
+        } @else {
+          <strong>La auditoría falló.</strong>
+        }
+        @if (inf.error) {
+          <p>{{ inf.error }}</p>
+        }
+        <button type="button" (click)="reintentar()">Reintentar auditoría</button>
+      </div>
+    }
+
+    @if (inf.indice; as indice) {
+      <!-- Semáforo + índice global -->
+      <header class="cabecera">
+        <div class="semaforo" [ngClass]="clasesSemaforo" aria-label="Semáforo {{ etiquetaSemaforo }}">
+          <span class="circulo" aria-hidden="true"></span>
+          <div>
+            <span class="valor">{{ indice.indice }}</span><span class="sobre">/10</span>
+            <p class="etiqueta">{{ etiquetaSemaforo }} · {{ indice.estado }}</p>
+          </div>
+        </div>
+        <p class="explicacion">{{ inf.result?.explanation }}</p>
+      </header>
+
+      <!-- Subíndices (gráfica difusa) -->
+      <article class="tarjeta">
+        <h3>Puntuación por rama</h3>
+        <div class="grafica">
+          <canvas id="subindices" aria-label="Gráfica de subíndices"></canvas>
+        </div>
+        <p class="nota">
+          La urgencia es lo único donde <em>alto es malo</em>; en cobertura y
+          diseño, alto es bueno. El índice global pondera 40/30/30.
+        </p>
+      </article>
+
+      @if (indice.advertencias.length > 0) {
+        <ul class="advertencias" role="alert">
+          @for (advertencia of indice.advertencias; track advertencia) {
+            <li>{{ advertencia }}</li>
+          }
+        </ul>
+      }
+    }
+
+    <!-- Entidades ontológicas presentes y faltantes -->
+    @if (inf.semantica?.entidades; as cruce) {
+      <article class="tarjeta">
+        <h3>Entidades de la ontología</h3>
+        <div class="entidades">
+          <table>
+            <caption>Presentes y faltantes según la temática elegida</caption>
+            <thead>
+              <tr><th scope="col">Entidad</th><th scope="col">Obligatoria</th><th scope="col">Estado</th></tr>
+            </thead>
+            <tbody>
+              @for (entidad of cruce.presentes; track entidad.id) {
+                <tr>
+                  <td><code>{{ entidad.tipo }}</code></td>
+                  <td>{{ entidad.obligatoria ? 'Sí' : 'No' }}</td>
+                  <td><span class="estado presente">Presente</span></td>
+                </tr>
+              }
+              @for (entidad of cruce.faltantes; track entidad.id) {
+                <tr>
+                  <td><code>{{ entidad.tipo }}</code></td>
+                  <td>{{ entidad.obligatoria ? 'Sí' : 'No' }}</td>
+                  <td><span class="estado faltante">Faltante</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+
+    <!-- Metadatos detectados -->
+    @if (inf.semantica?.metadatos; as metadatos) {
+      <article class="tarjeta">
+        <h3>Metadatos detectados</h3>
+        <ul class="metadatos">
+          <li>{{ metadatos.num_bloques_jsonld }} bloque(s) JSON-LD</li>
+          <li>{{ metadatos.num_anotaciones_rdfa }} anotación(es) RDFa</li>
+          <li>{{ metadatos.tipos_detectados.length }} tipo(s) Schema.org detectados</li>
+        </ul>
+        @if (metadatos.tipos_detectados.length > 0) {
+          <p class="chips">
+            @for (tipo of metadatos.tipos_detectados; track tipo) {
+              <span class="chip">{{ tipo }}</span>
+            }
+          </p>
+        }
+      </article>
+    }
+
+    <!-- Diseño -->
+    @if (inf.diseno; as diseno) {
+      <article class="tarjeta">
+        <h3>Diseño (paleta y tipografía)</h3>
+        <p>
+          Clasificación difusa:
+          <span class="estado" [class.presente]="diseno.clasificacion === 'Apropiado'"
+                [class.faltante]="diseno.clasificacion === 'Inadecuado'"
+                [class.aceptable]="diseno.clasificacion === 'Aceptable'">
+            {{ diseno.clasificacion }}
+          </span>
+          · {{ diseno.puntuacion }}/10
+        </p>
+        <ul class="metadatos">
+          <li>Contraste mínimo medido: {{ diseno.contraste_min ?? '—' }} (requerido ≥ {{ diseno.contraste_requerido }})</li>
+          <li>Familias tipográficas: {{ diseno.familias.join(', ') || 'ninguna' }} ({{ diseno.num_familias }})</li>
+          <li>Paleta evaluada según: {{ diseno.regla }}</li>
+        </ul>
+        <p class="chips">
+          @for (color of diseno.colores; track color) {
+            <span class="chip" [style.background]="color">{{ color }}</span>
+          }
+        </p>
+      </article>
+    }
+
+    <!-- Recomendaciones de mantenimiento -->
+    @if (inf.recommendations?.length) {
+      <article class="tarjeta">
+        <h3>Recomendaciones de mantenimiento</h3>
+        <ul class="recomendaciones">
+          @for (rec of inf.recommendations; track rec['@id']) {
+            <li>
+              <div class="cabecera-rec">
+                <span class="prioridad" [class.alta]="rec['mw:prioridad'] === 'Alta'"
+                      [class.media]="rec['mw:prioridad'] === 'Media'"
+                      [class.baja]="rec['mw:prioridad'] === 'Baja'">
+                  {{ rec['mw:prioridad'] }}
+                </span>
+                <strong>{{ rec['mw:titulo'] }}</strong>
+              </div>
+              <p>{{ rec['mw:descripcion'] }}</p>
+              <p class="porque">¿Por qué? {{ rec.explicacion }}</p>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+
+    @if (inf.result?.warnings; as avisos) {
+      <ul class="advertencias" role="alert">
+        @for (aviso of avisos; track aviso) {
+          <li>{{ aviso }}</li>
+        }
+      </ul>
+    }
+  }
+</section>

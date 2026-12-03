@@ -1,0 +1,49 @@
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.cabecera-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.6rem;
+  background: #0f172a;
+  color: #fff;
+
+  .marca {
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+    letter-spacing: 0.3px;
+  }
+
+  nav { display: flex; gap: 1.2rem; }
+
+  a:not(.marca) {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.92rem;
+
+    &:hover { color: #fff; }
+  }
+}
+
+main {
+  width: min(1080px, 100% - 2.5rem);
+  margin-inline: auto;
+  padding: 1.6rem 0 2.5rem;
+}
+
+footer {
+  background: #0f172a;
+  color: #94a3b8;
+  text-align: center;
+  font-size: 0.8rem;
+  padding: 1rem;
+
+  p { margin: 0; }
+}

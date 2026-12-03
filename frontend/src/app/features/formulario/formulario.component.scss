@@ -1,0 +1,82 @@
+.formulario {
+  max-width: 560px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.6rem 1.8rem;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.1);
+
+  h2 { margin: 0 0 0.4rem; }
+
+  .intro { color: #64748b; font-size: 0.92rem; margin: 0 0 1.2rem; }
+
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.88rem;
+    margin: 0.9rem 0 0.3rem;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+
+    &:focus-visible {
+      outline: 2px solid #1d4ed8;
+      outline-offset: 1px;
+    }
+  }
+
+  button {
+    margin-top: 1.2rem;
+    width: 100%;
+    background: #1d4ed8;
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) { background: #1e40af; }
+    &:disabled { opacity: 0.7; cursor: progress; }
+  }
+
+  .error {
+    margin-top: 1rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+  vertical-align: -2px;
+  margin-right: 4px;
+
+  &.grande {
+    width: 28px;
+    height: 28px;
+    border-color: #c7d2fe;
+    border-top-color: #4338ca;
+    flex: none;
+  }
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}

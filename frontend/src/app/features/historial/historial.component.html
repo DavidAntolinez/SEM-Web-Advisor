@@ -1,0 +1,48 @@
+<section class="historial">
+  <h2>Historial de auditorías</h2>
+  <p class="intro">Auditorías guardadas en MongoDB. Pulsa una fila para ver su
+    informe sin volver a escanear la página.</p>
+
+  @if (cargando) {
+    <p class="cargando">Cargando…</p>
+  }
+
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+
+  @if (!cargando && auditorias.length === 0) {
+    <p class="vacio">Todavía no hay auditorías. Lanza la primera desde
+      <a routerLink="/">Nueva auditoría</a>.</p>
+  }
+
+  @if (auditorias.length > 0) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Página</th>
+          <th scope="col">Temática</th>
+          <th scope="col">Fecha</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Índice</th>
+          <th scope="col"><span class="sr-only">Ver</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (auditoria of auditorias; track auditoria.id) {
+          <tr [routerLink]="['/dashboard', auditoria.id]">
+            <td class="url">{{ auditoria.url }}</td>
+            <td>{{ auditoria.tematica ?? '—' }}</td>
+            <td>{{ auditoria.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <span class="estado" [class]="clasesDe(auditoria.semaforo)"></span>
+              {{ etiquetaDe(auditoria.status) }}
+            </td>
+            <td>{{ auditoria.score ?? '—' }}/10</td>
+            <td><a [routerLink]="['/dashboard', auditoria.id]">Ver informe</a></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

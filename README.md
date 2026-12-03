@@ -1,166 +1,179 @@
 # SEM-Web-Advisor
 
-Sistema inteligente de mantenimiento web semántico (proyecto final — adaptación a la Guía de entregas 2026).
+Sistema inteligente de mantenimiento web semántico — **Guía de entregas 2026 completa** (Entregas 1, 2 y 3).
 
-Convierte métricas técnicas, metadatos semánticos y estilos de una página web en un diagnóstico y recomendaciones comprensibles, combinando **ontología**, **lógica difusa**, **agentes SPADE**, **JSON-LD**, **Express** y **Angular**.
+Convierte métricas técnicas, metadatos semánticos y estilos de una página web en un diagnóstico y recomendaciones comprensibles, combinando **ontología (Protégé/HermiT)**, **lógica difusa (scikit-fuzzy)**, **agentes SPADE/XMPP**, **MongoDB**, **Express** y **Angular**.
 
-> **Guía vigente:** Guía de entregas 2026 (tres entregas 10 % / 15 % / 25 %). El plan de elaboración completo está en [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md).
-
-## Arquitectura
+## Arquitectura (4 capas, 5 contenedores)
 
 ```
-Angular ──> Express /api/* ──> AgenteGateway (Flask interno)
-                                      │
-                                      ▼
-                            MongoDB.Auditorias {status: pending}
-                                      │ (CyclicBehaviour)
-                                      ▼
-                              coordinador (SPADE/XMPP)
-                                ├── request → semantico (HTML, JSON-LD/OG/RDFa, ontología)
-                                └── request → diseno    (CSS, paleta, tipografía, difusa)
-                                      │ inform (paralelo, timeout)
-                                      ▼
-                            MongoDB.Auditorias (JSON-LD consolidado)
+Angular (nginx :8080)  →  Express /api/* (:3000)  →  AgenteGateway (Flask interno :8000)
+                                                            │ encola en Mongo
+                                                            ▼
+                                                   coordinador (SPADE/XMPP, ejabberd)
+                                                      ├── request → semantico (HTML, JSON-LD/OG/RDFa, ontología)
+                                                      └── request → diseno (CSS, paleta, tipografía, difusa)
+                                                            │ inform (paralelo, timeout 60 s)
+                                                            ▼
+                                                   MongoDB.Auditorias (informe JSON-LD consolidado)
 ```
 
-El núcleo Python (scraper, ontología, difusa, agentes SPADE) se conserva. Flask pasa a ser el *endpoint interno del AgenteGateway*; Express añade la API pública y Angular la interfaz. El servidor XMPP real corre en Docker (ejabberd) con los JID `coordinador@localhost`, `semantico@localhost` y `diseno@localhost`. El contenedor `agents` ejecuta dos procesos (API HTTP + SPADE) porque `spade.run()` es bloqueante.
+| Contenedor | Rol |
+|---|---|
+| `frontend` | Angular 20 + nginx: formulario, dashboard (semáforo, gráficas, entidades faltantes) e historial |
+| `backend` | API Gateway Express: valida URL/temática, gestiona errores HTTP (400/404/502/504), delega |
+| `agents` | API interna del AgenteGateway (Flask :8000) + los 3 agentes SPADE en dos procesos |
+| `xmpp` | Servidor ejabberd con los JID `coordinador/semantico/diseno@localhost` |
+| `mongo` | MongoDB 7: colecciones `Auditorias` y `ReglasTematicas` (seed automático) |
 
-## Cómo se decide la recomendación
+> El contenedor `agents` levanta un puente `socat localhost:5222 → xmpp:5222` porque
+> SPADE conecta al dominio del JID y este debe seguir siendo `@localhost` (guía).
 
-1. El **Analista** reporta códigos de hallazgo (por ejemplo `img_sin_alt`).
-2. El **Experto** calcula el nivel difuso (Urgente / Preventivo / Al día) con el tiempo de carga y las etiquetas sin cerrar, y lo traduce a un `EstadoSitio` de la ontología (Crítico / Aceptable / Excelente).
-3. Cada hallazgo es un individuo `mw:Problema` (por `mw:codigoHallazgo`); una consulta SPARQL sigue `mw:seResuelveCon` hasta la `mw:Recomendacion` que lo resuelve. El estado no descarta recomendaciones: solo las ordena y las explica.
-4. Si no hay problemas concretos, se muestran los consejos generales del estado (`mw:sugiereAccion`).
-
-### Reglas difusas
-
-| Tiempo \ Errores | Pocos | Muchos |
-|---|---|---|
-| Rápido | Al día | Preventivo |
-| Moderado | Preventivo | Urgente |
-| Lento | Urgente | Urgente |
-
-## Estructura
-
-```
-ontology/mantenimiento_web.owl   Ontología (Protégé) con temáticas y criterios de diseño
-ontology/validar_owl.py          Validación con HermiT
-core/                            scraper, lógica difusa, consulta RDF, JSON-LD
-agents/                          Analista, Experto, Notificador y lanzador SPADE
-db/mongo.py                      Cola de auditorías e informes (colección Auditorias)
-db/mongo-init.js                 Seed de ReglasTematicas
-app/                             Interfaz Flask + Jinja (se retirará en la Entrega 3)
-tests/                           Pruebas unitarias
-docs/PLAN_DE_TRABAJO.md          Plan de elaboración completo
-docs/ESTADO.md                   Estado y evidencias
-```
-
-## Instalación
-
-**Usa Python 3.13** (recomendado). SPADE 4.1.4 declara `Python <= 3.14`, y pip rechaza los parches 3.14.1 en adelante.
+## Despliegue rápido (todo el ecosistema)
 
 ```bash
-# Linux/macOS:  python3.13 -m venv .venv
-# Windows:      py -3.13 -m venv .venv
-source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-cp .env.example .env               # Windows: copy .env.example .env
-docker compose up -d               # MongoDB en localhost:27017
+cp .env.example .env
+docker compose up -d --build          # 5 contenedores
+docker compose --profile demo up -d   # + 2 páginas de demo para la defensa
 ```
 
-> `scikit-fuzzy` y `spade` no declaran algunas dependencias necesarias; `requirements.txt` ya incluye `numpy`, `scipy`, `networkx` y `greenlet` explícitamente.
+Abre <http://localhost:8080>, escribe una URL, elige la temática y pulsa **Auditar**.
 
-Si PowerShell bloquea la activación:
+Puertos: **8080** (UI), 3000 (API, opcional), 5222/5280 (XMPP), 27017 (Mongo). La API
+interna de agentes (`:8000`) solo vive en la red interna `semnet`.
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-```
+### Defensa en vivo (criterio 5 de la Entrega 3)
 
-## Ejecución
+Con el perfil `demo` activo, audita desde la interfaz:
 
-| Terminal | Linux / macOS | Windows (PowerShell) |
-|---|---|---|
-| 1 · Infraestructura | `docker compose up -d` | igual |
-| 2 · Agentes | `python -m agents.launcher` | igual |
-| 3 · Web | `flask --app app run` | igual |
+- `http://demo-ok` (temática **salud**) → semáforo **verde**, diseño Apropiado, entidades presentes.
+- `http://demo-fallos` (temática **salud**) → semáforo **rojo**, diseño Inadecuado, entidades faltantes,
+  hallazgos de accesibilidad/SEO/estructura.
 
-Luego abre <http://127.0.0.1:5000>.
+Estos hosts están en la lista blanca `DEMO_HOSTS` (variable `DEMO_ALLOW_LOCALHOST=1` del
+servicio `agents`, activada en el compose **solo** para los contenedores de demo).
 
-`docker compose up -d` levanta **MongoDB** (con el seed de `ReglasTematicas`) y **ejabberd** con las cuentas `coordinador@localhost`, `semantico@localhost` y `diseno@localhost`. El registro de usuarios es idempotente mediante `CTL_ON_START`.
-
-Puertos usados: 5222/5280 (XMPP), 27017 (Mongo), 5000 (Flask).
-
-Para sitios lentos, aumenta `SCRAPER_TIMEOUT` en `.env` (por defecto 10 s) y reinicia los agentes. Si una auditoría falla, el dashboard muestra el motivo y un enlace para volver a intentarlo.
-
-### Verificar la infraestructura
+## Verificación
 
 ```bash
-docker compose ps
-docker compose exec xmpp ejabberdctl registered_users localhost
-docker compose exec mongo mongosh --quiet sem_web_advisor \
-  --eval "db.ReglasTematicas.countDocuments()"
+docker compose ps                                   # 5 contenedores healthy
+docker compose exec xmpp ejabberdctl registered_users localhost   # 3 JID
+docker compose exec mongo mongosh --quiet sem_web_advisor --eval "db.ReglasTematicas.countDocuments()"  # 2
+pytest                                              # 136 tests (núcleo Python)
+.\scripts\smoke.ps1                                 # smoke e2e de punta a punta (o scripts/smoke.sh)
 ```
 
-La segunda orden debe listar `coordinador`, `semantico` y `diseno`; la tercera debe devolver `2`.
-
-## Pruebas
-
-```bash
-pytest
-```
-
-## Validación de la ontología
-
-```bash
-python ontology/validar_owl.py
-```
-
-Ejecuta HermiT con `owlready2` y escribe la evidencia en `docs/evidencia/hermit.txt` (requiere Java).
+El smoke audita las dos páginas demo de punta a punta (Angular → Express → agentes → XMPP → Mongo)
+y comprueba 400/404, el informe consolidado, el semáforo y el historial.
 
 ## API
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/` | Formulario de auditoría |
-| `POST` | `/api/audit` | Crea una auditoría (formulario o JSON `{"url": "..."}`) |
-| `GET` | `/api/audit/<id>` | Estado y, si terminó, el informe JSON-LD |
-| `GET` | `/historial` | Auditorías anteriores |
-| `GET` | `/api/health` | Comprueba conexión con MongoDB |
+| `POST` | `/api/auditar` | Crea una auditoría `{url, tematica}` → `202 {id, status}` |
+| `GET` | `/api/auditorias?limit=` | Historial (sin re-escanear) |
+| `GET` | `/api/auditorias/:id` | Estado y, al terminar, informe JSON-LD completo |
+| `GET` | `/api/tematicas` | Temáticas de `ReglasTematicas` para el selector |
+| `GET` | `/api/health` | Estado propio + agentes + Mongo |
+
+Errores normalizados `{error, code}`: 400 validación, 404 inexistente, 502 agentes caídos, 504 timeout.
+
+## Cómo se decide el diagnóstico
+
+1. El **AgenteSemantico** descarga la página, mide (carga, marcado, accesibilidad) y cruza
+   los tipos Schema.org detectados (JSON-LD, Open Graph, RDFa) contra las entidades
+   requeridas por la temática en la ontología (`mw:EntidadRequerida`).
+2. El **AgenteDiseno** extrae colores y tipografías del CSS y los evalúa con lógica difusa
+   contra los umbrales de `ReglasTematicas` → **Apropiado / Aceptable / Inadecuado**.
+3. El **AgenteCoordinador** recibe ambos `inform` (en paralelo, timeout `AUDIT_TIMEOUT`)
+   y calcula el **índice global** (alto = malo):
+
+```
+indice = 0.4·urgencia_técnica + 0.3·(10 − cobertura_semántica) + 0.3·(10 − calidad_diseño)
+semaforo = verde (<3.5) | amarillo (<6.5) | rojo (≥6.5)
+```
+
+4. Cada hallazgo (etiquetas sin cerrar, `img` sin `alt`, entidades faltantes, diseño
+   inadecuado…) es un individuo `mw:Problema`; una consulta SPARQL sigue `mw:seResuelveCon`
+   hasta la `mw:Recomendacion` que lo resuelve, y el dashboard la muestra con su «¿por qué?».
+
+Si una rama falla, la auditoría queda `partial` con el error de esa rama; el índice se
+recalcula redistribuyendo pesos y el informe avisa de lo que falta.
+
+## Estructura
+
+```
+ontology/mantenimiento_web.owl   Ontología (2 temáticas, 13 problemas, 16 recomendaciones)
+core/                            scraper, metadatos (JSON-LD/OG/RDFa), css, difusa, puntuación, JSON-LD
+agents/                          coordinador, semantico, diseno, launcher, api interna + Dockerfile
+gateway/                         API Gateway Express (valida y delega, sin tocar Mongo)
+frontend/                        Angular 20 (formulario, dashboard con Chart.js, historial) + nginx
+demo/                            sitio-ok y sitio-fallos para la defensa (perfil demo)
+db/                              mongo.py (Auditorias) y mongo-init.js (seed ReglasTematicas)
+tests/                           136 pruebas (unitarias + contrato de la API interna)
+scripts/                         smoke.ps1 / smoke.sh (e2e de punta a punta)
+docs/                            plan, estado, manual, matriz de trazabilidad y evidencias
+```
+
+## Desarrollo local (sin Docker para el frontend)
+
+```bash
+py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+docker compose up -d mongo xmpp     # infraestructura
+python -m agents.api                 # API interna :8000
+python -m agents.launcher           # agentes SPADE
+cd gateway; npm install; npm start  # Express :3000
+cd frontend; npm install; npm start # ng serve :4200 con proxy /api → :3000
+```
+
+Usa **Python 3.13** (SPADE 4.1.4 no admite parches 3.14.x) y Node 20 LTS.
+
+## Validación de la ontología
+
+```bash
+python ontology/validar_owl.py     # HermiT vía owlready2 (requiere Java)
+```
+
+Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias).
+
+## Solución de problemas
+
+| Problema | Solución |
+|---|---|
+| `agents` reinicia sin parar | Mira `docker logs sem_web_advisor_agents`: si XMPP no está listo el launcher reintenta 10 veces |
+| Auditoría queda en `pending` | Los agentes no consumen la cola: comprueba que los 3 JID existan (`ejabberdctl registered_users`) |
+| Sitios lentos no terminan | Sube `SCRAPER_TIMEOUT` y `AUDIT_TIMEOUT` en `.env` y reinicia `agents` |
+| `502` al auditar | El contenedor `agents` no está sano: `docker compose ps` y `docker compose logs agents` |
+| Quiero auditar una URL local | Solo con la lista blanca `DEMO_HOSTS` (activada para la demo); localhost está bloqueado por SSRF |
+| Build del frontend falla | Node 20 LTS y `npm ci` dentro del contenedor; borra la imagen con `docker compose build --no-cache frontend` |
+| HermiT no corre | Necesita Java: instala `default-jre` o ejecuta la validación en el host |
 
 ## Trazabilidad con la Guía de entregas 2026
 
-### Entrega 1 — completa
+| Criterio | Dónde está | Evidencia |
+|---|---|---|
+| **E1** · Docker Mongo + XMPP | `docker-compose.yml` | `docs/evidencia/entrega1.txt`, `compose-ps.txt` |
+| **E1** · 3 JID activos | `CTL_ON_START` idempotente | `compose-ps.txt` |
+| **E1** · Ontología válida (2 temáticas) | `ontology/mantenimiento_web.owl` v2.1 | `hermit.txt` |
+| **E1** · `ReglasTematicas` (2 documentos) + seed | `db/mongo-init.js` | `entrega1.txt` |
+| **E2** · Contenedor de agentes conectado a XMPP y Mongo | `agents/Dockerfile`, `agents/start.sh` | `logs-acl.txt` |
+| **E2** · FIPA-ACL request/inform paralelo con timeout | `agents/coordinador.py` | `logs-acl.txt` |
+| **E2** · Análisis semántico (entidades presentes/faltantes) | `agents/semantico.py`, `core/metadatos.py` | `auditorias-demo.json` |
+| **E2** · Difusa UI/UX (Apropiado/Aceptable/Inadecuado) | `agents/diseno.py`, `core/fuzzy.py` | `auditorias-demo.json` |
+| **E2** · Endpoint interno que persiste en `Auditorias` | `agents/api.py` | `smoke-e2e.txt` |
+| **E3** · 5 contenedores en red interna | `docker-compose.yml` | `compose-ps.txt` |
+| **E3** · Express valida, gestiona errores, JSON limpio | `gateway/src/` | `smoke-e2e.txt` (400/404/502/504) |
+| **E3** · Dashboard Angular con carga, gráficas y alertas | `frontend/src/app/features/` | capturas |
+| **E3** · Historial sin re-escanear | `features/historial` | `smoke-e2e.txt` |
+| **E3** · Demo en vivo (página conforme y con fallos) | `demo/` + perfil `demo` | `smoke-e2e.txt`, `auditorias-demo.json` |
 
-| Criterio | Dónde está |
-|---|---|
-| Orquestación Docker (Mongo + XMPP) | `docker-compose.yml` (Mongo 7 y ejabberd, ambos con healthcheck) |
-| 3 cuentas JID | `coordinador@localhost`, `semantico@localhost`, `diseno@localhost`, registradas con `CTL_ON_START` |
-| Ontología válida y con 2 temáticas | `ontology/mantenimiento_web.owl` v2.0 (Salud y Educación Universitaria), validada con HermiT (`ontology/validar_owl.py`) |
-| `ReglasTematicas` con 2 documentos | `db/mongo-init.js` (paletas, tipografías, entidades y umbrales) |
-| Script de inicialización | `db/mongo-init.js` montado en `docker-entrypoint-initdb.d` |
+Plan de elaboración: [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md) ·
+Estado actual: [`docs/ESTADO.md`](docs/ESTADO.md) ·
+Manual de usuario: [`docs/manual_usuario.md`](docs/manual_usuario.md).
 
-Evidencia: [`docs/evidencia/entrega1.txt`](docs/evidencia/entrega1.txt) y [`docs/evidencia/hermit.txt`](docs/evidencia/hermit.txt).
+## Limitaciones
 
-### Entrega 2 — pendiente
-
-- Agentes `coordinador`, `semantico`, `diseno` con `request`/`inform` en paralelo y timeout.
-- Extracción de JSON-LD, Open Graph y RDFa; cruce de entidades contra la ontología.
-- Difusa de paleta y tipografía → Apropiado/Aceptable/Inadecuado.
-- Endpoint interno del AgenteGateway y contenedor `agents`.
-
-### Entrega 3 — pendiente
-
-- Express (`gateway/`) con `/api/auditar` y `/api/auditorias`.
-- Angular (`frontend/`) con formulario, gauge, semáforo, entidades faltantes e historial.
-- Compose final de 5 contenedores y demo con dos páginas.
-
-Plan detallado: [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md). Estado: [`docs/ESTADO.md`](docs/ESTADO.md).
-
-## Documentación
-
-- [Manual de usuario](docs/manual_usuario.md)
-- [Capturas a incluir](docs/capturas/README.md)
-
-## Limitaciones del MVP
-
-Se audita **una sola URL** (HTML inicial, sin JavaScript ni seguimiento de enlaces). El índice de urgencia usa únicamente tiempo de carga + etiquetas contenedoras sin cerrar; los hallazgos de accesibilidad, metadatos y redirecciones se reportan por separado y generan recomendaciones, pero no alteran el índice. Por tanto quedan fuera los errores presentes solo en subpáginas (enlaces rotos internos, trampas de rastreo, duplicados, bucles de redirección). Una auditoría a la vez, sin autenticación y sin URLs privadas.
+Se audita **una sola URL** (HTML inicial, sin JavaScript ni seguimiento de enlaces; una
+auditoría a la vez, sin autenticación, URLs privadas bloqueadas salvo la lista blanca de
+la demo). Las hojas de estilo se descargan solo del mismo origen (máx. 20 hojas / 1 MB).

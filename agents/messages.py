@@ -67,4 +67,11 @@ def conversacion_de(mensaje: Message | None) -> str | None:
 
 def remitente_bare(mensaje: Message) -> str:
     """JID del remitente sin recurso: ``semantico@localhost/xyz`` → ``semantico@localhost``."""
-    return str(mensaje.sender.bare()) if mensaje.sender else ""
+    sender = mensaje.sender
+    if not sender:
+        return ""
+    if hasattr(sender, "bare"):
+        # En slixmpp moderno JID.bare es una propiedad (no un método).
+        bare = sender.bare
+        return str(bare() if callable(bare) else bare)
+    return str(sender).split("/", 1)[0]

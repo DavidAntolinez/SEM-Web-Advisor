@@ -1,0 +1,37 @@
+/* Estilos globales de SEM-Web-Advisor */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: #f4f6fa;
+  color: #1e293b;
+  line-height: 1.55;
+}
+
+h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.3rem;
+}
+
+code {
+  background: #eef2f7;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}

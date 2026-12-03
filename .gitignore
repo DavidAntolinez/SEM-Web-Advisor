@@ -5,3 +5,8 @@ __pycache__/
 .env
 *.log
 Proyecto Final.pdf
+
+# Node (gateway y frontend)
+node_modules/
+dist/
+.angular/

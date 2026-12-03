@@ -73,22 +73,52 @@ class Coordinador(spade.agent.Agent):
                 await asyncio.sleep(1)
                 return
 
-            audit_id = tarea["_id"]
+            # El _id original se usa para las actualizaciones de Mongo (puede
+            # ser un ObjectId en documentos insertados a mano) y la versión en
+            # texto para los mensajes ACL y el @id del informe.
+            doc_id = tarea["_id"]
+            audit_id = str(doc_id)
             url = tarea["url"]
             tematica = tarea.get("tematica")
             conversacion = audit_id
 
-            # --- 2. request paralelo a las dos ramas -----------------------
-            solicitud = {"audit_id": audit_id, "url": url, "tematica": tematica}
-            await self.send(crear_solicitud(JID_SEMANTICO, solicitud, conversacion))
-            await self.send(crear_solicitud(JID_DISENO, solicitud, conversacion))
-            log.info(
-                "[Coordinador] ACL request enviado a semantico y diseno (auditoría %s -> %s)",
-                audit_id,
-                url,
-            )
+            try:
+                # --- 2. request paralelo a las dos ramas -------------------
+                solicitud = {"audit_id": audit_id, "url": url, "tematica": tematica}
+                await self.send(crear_solicitud(JID_SEMANTICO, solicitud, conversacion))
+                await self.send(crear_solicitud(JID_DISENO, solicitud, conversacion))
+                log.info(
+                    "[Coordinador] ACL request enviado a semantico y diseno (auditoría %s -> %s)",
+                    audit_id,
+                    url,
+                )
 
-            # --- 3. recolectar los inform en paralelo con timeout ----------
+                # --- 3. recolectar los inform en paralelo con timeout ------
+                respuestas, errores, faltan = await self._recolectar(conversacion)
+
+                for rama in faltan:
+                    errores.setdefault(
+                        rama,
+                        f"Sin respuesta del agente {rama} en {TIMEOUT_RESPUESTAS:g} s (timeout).",
+                    )
+
+                # --- 4. consolidar y persistir -----------------------------
+                estado_final = self._consolidar(
+                    doc_id, audit_id, url, tematica, respuestas, errores
+                )
+                log.info("[Coordinador] Auditoría %s consolidada: %s", audit_id, estado_final)
+            except Exception as exc:
+                # El ciclo nunca muere: cualquier fallo queda documentado en Mongo.
+                log.exception("[Coordinador] Fallo al procesar la auditoría %s", audit_id)
+                try:
+                    mongo.marcar_error(doc_id, f"Error del coordinador: {exc}")
+                except Exception:
+                    log.error("[Coordinador] No se pudo marcar el error en %s", audit_id)
+
+            await asyncio.sleep(0.2)
+
+        async def _recolectar(self, conversacion: str) -> tuple[dict, dict, set]:
+            """Espera los dos inform de la conversación con timeout global."""
             respuestas: dict[str, dict] = {}
             errores: dict[str, str] = {}
             faltan = set(RAMA_POR_JID.values())
@@ -123,31 +153,15 @@ class Coordinador(spade.agent.Agent):
                     "[Coordinador] ACL inform(%s) recibido de %s (auditoría %s)",
                     "ok" if contenido.get("ok") else "error",
                     rama,
-                    audit_id,
+                    conversacion,
                 )
-
-            # Ramas sin respuesta: timeout de la guía.
-            for rama in faltan:
-                errores.setdefault(
-                    rama, f"Sin respuesta del agente {rama} en {TIMEOUT_RESPUESTAS:g} s (timeout)."
-                )
-
-            # --- 4. consolidar y persistir -----------------------------------
-            try:
-                estado_final = self._consolidar(audit_id, url, tematica, respuestas, errores)
-                log.info(
-                    "[Coordinador] Auditoría %s consolidada: %s", audit_id, estado_final
-                )
-            except Exception:
-                log.exception("[Coordinador] Fallo al consolidar %s", audit_id)
-                mongo.marcar_error(audit_id, "Error al consolidar el informe.")
-
-            await asyncio.sleep(0.2)
+            return respuestas, errores, faltan
 
         # ---------------------------------------------------------------
 
         def _consolidar(
             self,
+            doc_id,
             audit_id: str,
             url: str,
             tematica: str | None,
@@ -217,17 +231,17 @@ class Coordinador(spade.agent.Agent):
                 diseno=(dis["diseno"] if dis else None),
                 indice=indice,
             )
-            mongo.guardar_informe(audit_id, informe)
+            mongo.guardar_informe(doc_id, informe)
 
             if errores and respuestas:
                 # Una rama falló: informe parcial con el error de esa rama.
                 detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
-                mongo.marcar_parcial(audit_id, detalle)
+                mongo.marcar_parcial(doc_id, detalle)
                 return f"partial ({detalle})"
             if errores:
                 # Las dos ramas fallaron: queda el error documentado.
                 detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
-                mongo.marcar_error(audit_id, detalle)
+                mongo.marcar_error(doc_id, detalle)
                 return f"error ({detalle})"
             return f"done, índice {indice['indice']} ({color})"
 

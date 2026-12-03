@@ -1,0 +1,40 @@
+<section class="formulario">
+  <h2>Nueva auditoría semántica</h2>
+  <p class="intro">
+    Escribe la dirección de la página y la temática con la que compararla.
+    Dos agentes (semántico y de diseño) analizarán la página en paralelo y el
+    coordinador consolidará el diagnóstico.
+  </p>
+
+  <form (ngSubmit)="enviar()">
+    <label for="url">Dirección de la página</label>
+    <input
+      id="url"
+      name="url"
+      type="url"
+      placeholder="https://ejemplo.com"
+      [(ngModel)]="url"
+      [disabled]="enviando"
+      required
+    />
+
+    <label for="tematica">Temática</label>
+    <select id="tematica" name="tematica" [(ngModel)]="tematica" [disabled]="enviando" required>
+      @for (t of tematicas; track t.tematica) {
+        <option [value]="t.tematica">{{ t.etiqueta }}</option>
+      }
+    </select>
+
+    <button type="submit" [disabled]="enviando">
+      @if (enviando) {
+        <span class="spinner" aria-hidden="true"></span> Auditando…
+      } @else {
+        Auditar página
+      }
+    </button>
+  </form>
+
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+</section>

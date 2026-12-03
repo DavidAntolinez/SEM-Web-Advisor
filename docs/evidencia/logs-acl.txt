@@ -1,0 +1,40 @@
+﻿00:52:23 | INFO    | semweb | Agente conectado (coordinador): coordinador@localhost
+00:52:23 | INFO    | slixmpp.features.feature_bind.bind | JID set to: semantico@localhost/2161012203856130889474
+00:52:23 | INFO    | spade.Agent | Agent semantico@localhost connected and authenticated.
+00:52:23 | INFO    | semweb.semantico | [Semantico] Agente iniciado como semantico@localhost
+00:52:23 | INFO    | semweb | Agente conectado (semantico): semantico@localhost
+Agentes activos (XMPP :5222): coordinador@localhost, semantico@localhost, diseno@localhost. Ctrl+C para detener.
+00:52:23 | INFO    | slixmpp.features.feature_bind.bind | JID set to: diseno@localhost/20853130311418813999602
+00:52:23 | INFO    | spade.Agent | Agent diseno@localhost connected and authenticated.
+00:52:23 | INFO    | semweb.diseno | [Diseno] Agente iniciado como diseno@localhost
+00:52:23 | INFO    | semweb | Agente conectado (diseno): diseno@localhost
+00:53:04 | INFO    | semweb.coordinador | [Coordinador] ACL request enviado a semantico y diseno (auditor├¡a 6b10bc1f08e16a8e4251beb9 -> http://demo-ok)
+00:53:04 | INFO    | semweb.semantico | [Semantico] ACL request recibido: auditor├¡a 6b10bc1f08e16a8e4251beb9 -> http://demo-ok
+00:53:04 | INFO    | semweb.diseno | [Diseno] ACL request recibido: auditor├¡a 6b10bc1f08e16a8e4251beb9 -> http://demo-ok
+00:53:04 | ERROR   | semweb.diseno | [Diseno] Error en la auditor├¡a 6b10bc1f08e16a8e4251beb9: No hay reglas de dise├▒o para la tem├ítica 'tematica-falsa'.
+00:53:04 | INFO    | semweb.diseno | [Diseno] ACL inform(respuesta) enviado: 6b10bc1f08e16a8e4251beb9
+00:53:04 | INFO    | semweb.coordinador | [Coordinador] ACL inform(error) recibido de diseno (auditor├¡a 6b10bc1f08e16a8e4251beb9)
+00:53:04 | INFO    | semweb.semantico | [Semantico] inform listo para 6b10bc1f08e16a8e4251beb9: 2 bloques JSON-LD, 0 entidades faltantes
+00:53:04 | INFO    | semweb.semantico | [Semantico] ACL inform(respuesta) enviado: 6b10bc1f08e16a8e4251beb9
+00:53:04 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditor├¡a 6b10bc1f08e16a8e4251beb9)
+00:53:04 | INFO    | semweb.coordinador | [Coordinador] Auditor├¡a 6b10bc1f08e16a8e4251beb9 consolidada: partial (diseno: No hay reglas de dise├▒o para la tem├ítica 'tematica-falsa'.)
+00:53:40 | INFO    | semweb.coordinador | [Coordinador] ACL request enviado a semantico y diseno (auditor├¡a e7af7bad76b44b089afd97f4b85d37b5 -> http://demo-ok)
+00:53:40 | INFO    | semweb.semantico | [Semantico] ACL request recibido: auditor├¡a e7af7bad76b44b089afd97f4b85d37b5 -> http://demo-ok
+00:53:40 | INFO    | semweb.diseno | [Diseno] ACL request recibido: auditor├¡a e7af7bad76b44b089afd97f4b85d37b5 -> http://demo-ok
+00:53:40 | INFO    | semweb.diseno | [Diseno] inform listo para e7af7bad76b44b089afd97f4b85d37b5: Apropiado (9.0/10)
+00:53:40 | INFO    | semweb.diseno | [Diseno] ACL inform(respuesta) enviado: e7af7bad76b44b089afd97f4b85d37b5
+00:53:40 | INFO    | semweb.semantico | [Semantico] inform listo para e7af7bad76b44b089afd97f4b85d37b5: 2 bloques JSON-LD, 0 entidades faltantes
+00:53:40 | INFO    | semweb.semantico | [Semantico] ACL inform(respuesta) enviado: e7af7bad76b44b089afd97f4b85d37b5
+00:53:40 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de diseno (auditor├¡a e7af7bad76b44b089afd97f4b85d37b5)
+00:53:40 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditor├¡a e7af7bad76b44b089afd97f4b85d37b5)
+00:53:40 | INFO    | semweb.coordinador | [Coordinador] Auditor├¡a e7af7bad76b44b089afd97f4b85d37b5 consolidada: done, ├¡ndice 0.7 (verde)
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] ACL request enviado a semantico y diseno (auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e -> http://demo-fallos)
+00:53:43 | INFO    | semweb.semantico | [Semantico] ACL request recibido: auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e -> http://demo-fallos
+00:53:43 | INFO    | semweb.diseno | [Diseno] ACL request recibido: auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e -> http://demo-fallos
+00:53:43 | INFO    | semweb.semantico | [Semantico] inform listo para ae24603592ac4d5fa5b66ed15487ca5e: 0 bloques JSON-LD, 2 entidades faltantes
+00:53:43 | INFO    | semweb.semantico | [Semantico] ACL inform(respuesta) enviado: ae24603592ac4d5fa5b66ed15487ca5e
+00:53:43 | INFO    | semweb.diseno | [Diseno] inform listo para ae24603592ac4d5fa5b66ed15487ca5e: Inadecuado (1.0/10)
+00:53:43 | INFO    | semweb.diseno | [Diseno] ACL inform(respuesta) enviado: ae24603592ac4d5fa5b66ed15487ca5e
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e)
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de diseno (auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e)
+00:53:43 | INFO    | semweb.coordinador | [Coordinador] Auditor├¡a ae24603592ac4d5fa5b66ed15487ca5e consolidada: done, ├¡ndice 7.17 (rojo)

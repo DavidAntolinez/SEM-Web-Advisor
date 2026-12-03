@@ -41,6 +41,96 @@ services:
     networks:
       - semnet
 
+  # ---------------------------------------------------------------- agents ---
+  # Núcleo Python: endpoint interno del AgenteGateway (Flask :8000) + los 3
+  # agentes SPADE conectando a ejabberd por el puente socat (start.sh).
+  agents:
+    build:
+      context: .
+      dockerfile: agents/Dockerfile
+    container_name: sem_web_advisor_agents
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=${MONGO_DB:-sem_web_advisor}
+      - XMPP_DOMAIN=localhost
+      - XMPP_PASSWORD=${XMPP_PASSWORD:-semweb2026}
+      - XMPP_REAL_HOST=xmpp
+      - AGENTS_API_PORT=8000
+      - AUDIT_TIMEOUT=${AUDIT_TIMEOUT:-60}
+      - SCRAPER_TIMEOUT=${SCRAPER_TIMEOUT:-10}
+      - SCRAPER_SSL_FALLBACK=${SCRAPER_SSL_FALLBACK:-1}
+      # Solo para la defensa: permite auditar los hosts de la lista blanca
+      # (contenedores demo de la red interna). Fuera de esa lista sigue
+      # bloqueado localhost y las IPs privadas.
+      - DEMO_ALLOW_LOCALHOST=1
+      - DEMO_HOSTS=${DEMO_HOSTS:-demo-ok,demo-fallos}
+    expose:
+      - "8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      xmpp:
+        condition: service_healthy
+    networks:
+      - semnet
+
+  # --------------------------------------------------------------- backend ---
+  # API Gateway público en Express: valida y delega hacia agents:8000.
+  backend:
+    build:
+      context: ./gateway
+    container_name: sem_web_advisor_backend
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - EXPRESS_PORT=3000
+      - AGENTS_URL=http://agents:8000
+      - AUDIT_TIMEOUT=${AUDIT_TIMEOUT:-60}
+    ports:
+      - "3000:3000"
+    depends_on:
+      agents:
+        condition: service_healthy
+    networks:
+      - semnet
+
+  # -------------------------------------------------------------- frontend ---
+  # Angular compilado y servido por nginx; /api/ se proxya al backend.
+  frontend:
+    build:
+      context: ./frontend
+    container_name: sem_web_advisor_frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - semnet
+
+  # ------------------------------------------------------ demo (defensa) -----
+  # Dos páginas de la red interna para la defensa: una conforme y otra con
+  # fallos intencionales. Levantar con: docker compose --profile demo up -d
+  demo-ok:
+    image: nginx:alpine
+    container_name: sem_web_advisor_demo_ok
+    profiles: ["demo"]
+    volumes:
+      - ./demo/sitio-ok:/usr/share/nginx/html:ro
+    networks:
+      - semnet
+
+  demo-fallos:
+    image: nginx:alpine
+    container_name: sem_web_advisor_demo_fallos
+    profiles: ["demo"]
+    volumes:
+      - ./demo/sitio-fallos:/usr/share/nginx/html:ro
+    networks:
+      - semnet
+
 volumes:
   mongo_data:
 
