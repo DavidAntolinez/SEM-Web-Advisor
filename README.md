@@ -89,14 +89,21 @@ Errores normalizados `{error, code, tipo?}`:
 | Código | Cuándo | `tipo` |
 |---|---|---|
 | 400 | URL mal formada, temática inexistente, localhost/IP privada | — |
+| 403 | **Sitio bloqueado**: WAF/bot protection rechaza la auditoría tras probar perfiles de navegador | `acceso_bloqueado` |
 | 404 | Auditoría o ruta inexistente | — |
-| 502 | **URL caída**: dominio inexistente, conexión rechazada o el sitio responde HTTP ≥ 400 | `url_caida` |
+| 429 | **Límite de peticiones** del sitio auditado | `limite_peticiones` |
+| 502 | **URL caída**: dominio inexistente, conexión rechazada o el sitio responde HTTP ≥ 400 (salvo 403/429) | `url_caida` |
 | 502 | El contenedor `agents` no responde | — |
 | 504 | **Tiempo agotado**: el sitio no responde en `SONDEO_TIMEOUT` (8 s) o, con `?esperar=true`, la auditoría no termina en `AUDIT_TIMEOUT` + 15 s | `tiempo_agotado` |
 
-Antes de encolar, la API interna **sondea** la URL (solo cabeceras) para responder 502/504 al
-instante en vez de aceptar una auditoría que los agentes no podrán completar. Con `tipo` el
-frontend distingue «el sitio falla» de «nuestra infraestructura falla».
+Antes de encolar, la API interna **sondea** la URL (solo cabeceras) para responder 403/429/502/504
+al instante en vez de aceptar una auditoría que los agentes no podrán completar. Con `tipo` el
+frontend distingue «el sitio falla o bloquea» de «nuestra infraestructura falla».
+
+Para sitios con WAF/bot protection, el scraper reintenta con cabeceras de navegador y con la
+huella TLS de `curl_cffi`. Se puede ajustar en `.env` con `SCRAPER_BROWSER_USER_AGENT`,
+`SCRAPER_ACCEPT_LANGUAGE` y `SCRAPER_IMPERSONATE=chrome,safari` (`0` desactiva la impersonación);
+el compose pasa esas variables al contenedor `agents`.
 
 ## Cómo se decide el diagnóstico
 
@@ -182,6 +189,8 @@ Las dos ramas son disjuntas (`owl:disjointWith`). Las consultas SPARQL usan
 | `agents` reinicia sin parar | Mira `docker logs sem_web_advisor_agents`: si XMPP no está listo el launcher reintenta 10 veces |
 | Auditoría queda en `pending` | Los agentes no consumen la cola: comprueba que los 3 JID existan (`ejabberdctl registered_users`) |
 | Sitios lentos no terminan | Sube `SCRAPER_TIMEOUT` y `AUDIT_TIMEOUT` en `.env` y reinicia `agents` |
+| `403` con `tipo: acceso_bloqueado` | El sitio rechaza clientes automatizados. El scraper ya reintenta con cabeceras de navegador y huella TLS (`curl_cffi`); si persiste, prueba más tarde o desde otra red/proxy |
+| `429` con `tipo: limite_peticiones` | El sitio limita peticiones: espera unos minutos antes de reintentar |
 | `502` con `tipo: url_caida` | El sitio auditado no responde: revisa la dirección |
 | `502` sin `tipo` | El contenedor `agents` no está sano: `docker compose ps` y `docker compose logs agents` |
 | Quiero auditar una URL local | Solo con la lista blanca `DEMO_HOSTS` (activada para la demo); localhost está bloqueado por SSRF |

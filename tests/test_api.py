@@ -8,7 +8,7 @@ import pytest
 
 import agents.api
 from agents.api import _completo, _resumen, crear_app
-from core.scraper import DominioNoResuelto, SitioInalcanzable
+from core.scraper import DominioNoResuelto, SitioBloqueado, SitioInalcanzable
 from db import mongo
 
 
@@ -227,3 +227,46 @@ def test_ruta_desconocida_devuelve_json(cliente):
     respuesta = c.get("/internal/noexiste")
     assert respuesta.status_code == 404
     assert respuesta.get_json()["error"] == "Ruta no encontrada."
+
+
+def test_auditar_sitio_bloqueado_es_403_y_no_encola(cliente):
+    c, monkeypatch = cliente
+
+    def bloqueado(url):
+        raise SitioBloqueado(
+            "El sitio bloquea las auditorías automatizadas (HTTP 403).",
+            403,
+            "acceso_bloqueado",
+        )
+
+    encoladas = _preparar_sitio(monkeypatch, bloqueado)
+    respuesta = c.post(
+        "/internal/auditar", json={"url": "https://bloquea.com", "tematica": "salud"}
+    )
+
+    assert respuesta.status_code == 403
+    cuerpo = respuesta.get_json()
+    assert cuerpo["code"] == 403 and cuerpo["tipo"] == "acceso_bloqueado"
+    assert "HTTP 403" in cuerpo["error"]
+    assert encoladas == []
+
+
+def test_auditar_limite_de_peticiones_es_429(cliente):
+    c, monkeypatch = cliente
+
+    def limitado(url):
+        raise SitioBloqueado(
+            "El sitio limita las peticiones automatizadas (HTTP 429).",
+            429,
+            "limite_peticiones",
+        )
+
+    encoladas = _preparar_sitio(monkeypatch, limitado)
+    respuesta = c.post(
+        "/internal/auditar", json={"url": "https://limita.com", "tematica": "salud"}
+    )
+
+    assert respuesta.status_code == 429
+    cuerpo = respuesta.get_json()
+    assert cuerpo["code"] == 429 and cuerpo["tipo"] == "limite_peticiones"
+    assert encoladas == []

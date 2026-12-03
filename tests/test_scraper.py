@@ -78,10 +78,10 @@ def test_auditar_url_con_respuesta_simulada(monkeypatch):
 
 
 def test_timeout_por_defecto_y_mensaje_claro(monkeypatch):
-    recibido = {}
+    timeouts = []
 
     def lento(*args, **kwargs):
-        recibido["timeout"] = kwargs["timeout"]
+        timeouts.append(kwargs["timeout"])
         raise requests.Timeout("sin respuesta")
 
     monkeypatch.delenv("SCRAPER_TIMEOUT", raising=False)
@@ -90,7 +90,12 @@ def test_timeout_por_defecto_y_mensaje_claro(monkeypatch):
 
     with pytest.raises(RuntimeError, match="no respondió en 10 s"):
         scraper.auditar_url("https://ejemplo.com")
-    assert recibido["timeout"] == 10.0
+
+    # El primer intento reserva 4 s para conectar y ~40 % del presupuesto
+    # para los perfiles de fallback (6 s de lectura sobre 10 s).
+    conecta, lectura = timeouts[0]
+    assert (conecta, lectura) == (4.0, 6.0)
+    assert 0 < conecta <= lectura
 
 
 class _RespuestaOk:
@@ -218,3 +223,119 @@ def test_sondeo_estado_http_de_error_es_url_caida(monkeypatch):
 def test_dominio_inexistente_es_dominio_no_resuelto():
     with pytest.raises(scraper.DominioNoResuelto):
         scraper.validar_url("https://dominio-que-no-existe.invalid")
+
+
+# --- Descarga tolerante a WAF: perfiles de navegador y curl_cffi -------------
+
+HTML_OK = "<html lang='es'><head><title>ok</title></head><body></body></html>"
+
+
+class _RespuestaFlexible:
+    def __init__(self, status, text=HTML_OK, headers=None):
+        self.status_code = status
+        self.text = text
+        self.history = []
+        self.headers = headers or {}
+
+    def close(self):
+        pass
+
+
+def test_perfil_navegador_se_usa_tras_403(monkeypatch):
+    uas = []
+
+    def falso_get(*args, **kwargs):
+        uas.append(kwargs["headers"]["User-Agent"])
+        return _RespuestaFlexible(403 if len(uas) == 1 else 200)
+
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(scraper.requests, "get", falso_get)
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    descarga = scraper.descargar_html("https://bloquea.com", timeout=5)
+
+    assert descarga["http_status"] == 200
+    assert uas == [scraper.USER_AGENT, scraper.USER_AGENT_NAVEGADOR]
+    assert descarga["ssl_verificado"] is True
+
+
+def test_curl_cffi_se_usa_cuando_los_perfiles_http_son_bloqueados(monkeypatch):
+    perfiles = []
+
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(
+        scraper.requests, "get", lambda *a, **k: _RespuestaFlexible(403)
+    )
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "chrome")
+    monkeypatch.setattr(
+        scraper,
+        "_pedir_curl_cffi",
+        lambda url, perfil, timeout, stream, verificar: (
+            perfiles.append(perfil) or _RespuestaFlexible(200)
+        ),
+    )
+
+    descarga = scraper.descargar_html("https://bloquea.com", timeout=5)
+
+    assert descarga["http_status"] == 200
+    assert perfiles == ["chrome"]
+
+
+def test_todos_los_perfiles_403_es_sitio_bloqueado(monkeypatch):
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(
+        scraper.requests, "get", lambda *a, **k: _RespuestaFlexible(403)
+    )
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    with pytest.raises(scraper.SitioBloqueado) as info:
+        scraper.descargar_html("https://bloquea.com", timeout=5)
+
+    assert info.value.codigo == 403
+    assert info.value.tipo == "acceso_bloqueado"
+    assert "HTTP 403" in str(info.value)
+
+
+def test_todos_los_perfiles_429_es_limite_peticiones(monkeypatch):
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(
+        scraper.requests,
+        "get",
+        lambda *a, **k: _RespuestaFlexible(429, headers={"Retry-After": "120"}),
+    )
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    with pytest.raises(scraper.SitioBloqueado) as info:
+        scraper.sondear_url("https://limita.com", timeout=5)
+
+    assert info.value.codigo == 429
+    assert info.value.tipo == "limite_peticiones"
+    assert "120" in str(info.value)
+
+
+def test_sondeo_no_rechaza_si_un_perfil_funciona(monkeypatch):
+    uas = []
+
+    def falso_get(*args, **kwargs):
+        uas.append(kwargs["headers"]["User-Agent"])
+        return _RespuestaFlexible(403 if len(uas) == 1 else 200)
+
+    monkeypatch.setattr(scraper.requests, "get", falso_get)
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    scraper.sondear_url("https://solo-bloquea-al-bot.com", timeout=5)
+
+    assert uas == [scraper.USER_AGENT, scraper.USER_AGENT_NAVEGADOR]
+
+
+def test_sondeo_con_todos_los_perfiles_bloqueados_es_403(monkeypatch):
+    monkeypatch.setattr(
+        scraper.requests, "get", lambda *a, **k: _RespuestaFlexible(403)
+    )
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    with pytest.raises(scraper.SitioBloqueado) as info:
+        scraper.sondear_url("https://bloquea.com", timeout=5)
+
+    assert info.value.codigo == 403
+    assert info.value.tipo == "acceso_bloqueado"

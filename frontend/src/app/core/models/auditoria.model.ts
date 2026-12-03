@@ -24,8 +24,15 @@ export interface RespuestaCrear {
   status: EstadoAuditoria;
 }
 
-/** Tipo de fallo del sitio auditado (502/504 con `tipo`); sin él, falla nuestra infraestructura. */
-export type TipoErrorSitio = 'url_caida' | 'tiempo_agotado';
+/**
+ * Tipo de fallo del sitio auditado (403/429/502/504 con `tipo`).
+ * Sin `tipo`, el fallo es de nuestra infraestructura.
+ */
+export type TipoErrorSitio =
+  | 'url_caida'
+  | 'tiempo_agotado'
+  | 'acceso_bloqueado'
+  | 'limite_peticiones';
 
 /** Cuerpo de error normalizado del API Gateway: `{ error, code, tipo? }`. */
 export interface ErrorApi {
@@ -124,6 +131,7 @@ export interface Informe {
   created_at: string;
   finished_at?: string | null;
   error?: string | null;
+  error_tipo?: TipoErrorSitio | null;
   result?: ResultadoInforme;
   semantica?: Semantica | null;
   diseno?: Diseno | null;

@@ -14,10 +14,11 @@ Endpoints:
 - ``GET  /internal/health``             estado de la API + Mongo
 
 Errores: 400 URL/temática inválida, 404 auditoría inexistente, 503 Mongo caído,
-502 sitio caído (DNS inexistente, conexión rechazada, HTTP >= 400 del sitio) y
-504 tiempo agotado. Antes de encolar se **sondea** la URL (``sondear_url``) para
-que estos dos últimos se respondan al instante en lugar de dejar una auditoría
-que los agentes no podrán completar.
+403 sitio que bloquea auditorías automatizadas (WAF/bot protection), 429 límite
+de peticiones, 502 sitio caído (DNS inexistente, conexión rechazada, HTTP >= 400
+del sitio) y 504 tiempo agotado. Antes de encolar se **sondea** la URL
+(``sondear_url``) para que estos últimos se respondan al instante en lugar de
+dejar una auditoría que los agentes no podrán completar.
 """
 
 import logging
@@ -25,7 +26,13 @@ import os
 
 from flask import Flask, jsonify, request
 
-from core.scraper import DominioNoResuelto, SitioInalcanzable, sondear_url, validar_url
+from core.scraper import (
+    DominioNoResuelto,
+    SitioBloqueado,
+    SitioInalcanzable,
+    sondear_url,
+    validar_url,
+)
 from db import mongo
 
 log = logging.getLogger("semweb.api")
@@ -66,6 +73,11 @@ def crear_app() -> Flask:
 
         try:
             sondear_url(url)
+        except SitioBloqueado as exc:
+            # WAF/bot protection: no es una URL caída, es un sitio que rechaza
+            # al cliente automatizado pese a los perfiles de navegador.
+            log.warning("Auditoría bloqueada (%s) para %s: %s", exc.codigo, url, exc)
+            return error(str(exc), exc.codigo, exc.tipo)
         except SitioInalcanzable as exc:
             log.warning("Auditoría rechazada (%s) para %s: %s", exc.codigo, url, exc)
             return error(str(exc), exc.codigo, exc.tipo)
