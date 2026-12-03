@@ -84,8 +84,15 @@ Reglas de diseño (heredadas del plan de trabajo):
 | `GET` | `/api/tematicas` | Proxy para el selector. |
 | `GET` | `/api/health` | Estado propio + agentes + Mongo. |
 
-Errores normalizados `{error, code}`: **400** validación, **404** inexistente,
-**502** agentes caídos, **504** timeout, **500** error no controlado.
+Errores normalizados `{error, code, tipo?}`: **400** validación, **404** inexistente,
+**502** URL caída (`tipo: url_caida`: DNS inexistente, conexión rechazada, HTTP ≥ 400 del
+sitio) o agentes caídos (sin `tipo`), **504** tiempo agotado (`tipo: tiempo_agotado`),
+**500** error no controlado.
+
+La API interna sondea la URL (`core.scraper.sondear_url`, solo cabeceras, `SONDEO_TIMEOUT`
+8 s) **antes** de encolar, así el gateway responde 502/504 al instante. Con
+`POST /api/auditar?esperar=true` Express espera a que los agentes terminen
+(`AUDIT_TIMEOUT` + 15 s) y devuelve el informe con `200`, o `502`/`504` si fallan.
 
 ### 3.3 Mensajes FIPA-ACL (XMPP)
 
@@ -214,5 +221,6 @@ encontrar el problema.
 | `EXPRESS_PORT` / `FRONTEND_PORT` | `3000` / `8080` | Puertos publicados |
 | `AUDIT_TIMEOUT` | `60` | Timeout del coordinador esperando los `inform` |
 | `SCRAPER_TIMEOUT` | `10` | Timeout de descarga de páginas |
+| `SONDEO_TIMEOUT` | `8` | Timeout del sondeo previo (504 «tiempo agotado» al crear la auditoría) |
 | `SCRAPER_SSL_FALLBACK` | `1` | Reintentar sin verificación TLS si el certificado falla |
-| `DEMO_ALLOW_LOCALHOST` / `DEMO_HOSTS` | `0` / `demo-ok,demo-fallos` | Lista blanca de hosts locales (demo) |
+| `DEMO_ALLOW_LOCALHOST` / `DEMO_HOSTS` | `0` / `demo-ok,demo-fallos,demo-lento` | Lista blanca de hosts locales (demo) |

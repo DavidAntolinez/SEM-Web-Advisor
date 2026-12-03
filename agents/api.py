@@ -13,7 +13,11 @@ Endpoints:
 - ``GET  /internal/tematicas``          temáticas de ``ReglasTematicas`` (selector)
 - ``GET  /internal/health``             estado de la API + Mongo
 
-Errores: 400 URL/temática inválida, 404 auditoría inexistente, 503 Mongo caído.
+Errores: 400 URL/temática inválida, 404 auditoría inexistente, 503 Mongo caído,
+502 sitio caído (DNS inexistente, conexión rechazada, HTTP >= 400 del sitio) y
+504 tiempo agotado. Antes de encolar se **sondea** la URL (``sondear_url``) para
+que estos dos últimos se respondan al instante en lugar de dejar una auditoría
+que los agentes no podrán completar.
 """
 
 import logging
@@ -21,7 +25,7 @@ import os
 
 from flask import Flask, jsonify, request
 
-from core.scraper import validar_url
+from core.scraper import DominioNoResuelto, SitioInalcanzable, sondear_url, validar_url
 from db import mongo
 
 log = logging.getLogger("semweb.api")
@@ -33,8 +37,11 @@ LIMITE_POR_DEFECTO = 20
 def crear_app() -> Flask:
     app = Flask(__name__)
 
-    def error(mensaje: str, codigo: int):
-        return jsonify({"error": mensaje, "code": codigo}), codigo
+    def error(mensaje: str, codigo: int, tipo: str | None = None):
+        cuerpo = {"error": mensaje, "code": codigo}
+        if tipo:
+            cuerpo["tipo"] = tipo
+        return jsonify(cuerpo), codigo
 
     @app.post("/internal/auditar")
     def auditar():
@@ -49,11 +56,19 @@ def crear_app() -> Flask:
 
         try:
             validar_url(url)
+        except DominioNoResuelto as exc:
+            return error(f"URL caída: {exc}", 502, "url_caida")
         except ValueError as exc:
             return error(str(exc), 400)
 
         if not mongo.tematica_existe(tematica):
             return error(f"La temática '{tematica}' no existe en ReglasTematicas.", 400)
+
+        try:
+            sondear_url(url)
+        except SitioInalcanzable as exc:
+            log.warning("Auditoría rechazada (%s) para %s: %s", exc.codigo, url, exc)
+            return error(str(exc), exc.codigo, exc.tipo)
 
         audit_id = mongo.crear_auditoria(url, tematica)
         log.info("Auditoría encolada %s: %s (temática %s)", audit_id, url, tematica)

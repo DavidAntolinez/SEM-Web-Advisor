@@ -1,0 +1,38 @@
+Evidencia de timeouts FIPA-ACL — 2026-12-02 22:54:27
+================================================================
+== 1. Agentes con AUDIT_TIMEOUT=5 s (CSS de demo-lento tarda 8 s) ==
+== 2. Auditoría de http://demo-lento (temática salud) ==
+  [OK]    estado final: partial (se esperaba partial)
+  [OK]    error registrado: diseno: Sin respuesta del agente diseno en 5 s (timeout).
+  [OK]    la rama semantica llegó a tiempo y se guardó
+  [OK]    la rama diseno quedó fuera del informe por timeout
+== 3. El inform tardío de diseno se descarta en la siguiente auditoría ==
+  [OK]    auditoría siguiente (demo-ok): done
+  [OK]    log del descarte del inform tardío
+
+== Logs ACL del contenedor agents ==
+03:54:40 | INFO    | semweb.coordinador | [Coordinador] ACL request enviado a semantico y diseno (auditoría 86546349d69a437a939d7ab30a6cc9ba -> http://demo-lento)
+03:54:40 | INFO    | semweb.semantico | [Semantico] ACL request recibido: auditoría 86546349d69a437a939d7ab30a6cc9ba -> http://demo-lento
+03:54:40 | INFO    | semweb.diseno | [Diseno] ACL request recibido: auditoría 86546349d69a437a939d7ab30a6cc9ba -> http://demo-lento
+03:54:40 | INFO    | semweb.semantico | [Semantico] inform listo para 86546349d69a437a939d7ab30a6cc9ba: 1 bloques JSON-LD, 1 entidades faltantes
+03:54:40 | INFO    | semweb.semantico | [Semantico] ACL inform(respuesta) enviado: 86546349d69a437a939d7ab30a6cc9ba
+03:54:40 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditoría 86546349d69a437a939d7ab30a6cc9ba)
+03:54:45 | INFO    | semweb.coordinador | [Coordinador] Auditoría 86546349d69a437a939d7ab30a6cc9ba consolidada: partial (diseno: Sin respuesta del agente diseno en 5 s (timeout).)
+03:54:48 | INFO    | semweb.diseno | [Diseno] inform listo para 86546349d69a437a939d7ab30a6cc9ba: Apropiado (9.0/10)
+03:54:48 | INFO    | semweb.diseno | [Diseno] ACL inform(respuesta) enviado: 86546349d69a437a939d7ab30a6cc9ba
+03:54:51 | INFO    | semweb.coordinador | [Coordinador] ACL request enviado a semantico y diseno (auditoría 9517a687cb494ff7aa06a7ce6937496b -> http://demo-ok)
+03:54:51 | WARNING | semweb.coordinador | [Coordinador] Respuesta tardía o ajena descartada (auditoría 86546349d69a437a939d7ab30a6cc9ba)
+03:54:51 | INFO    | semweb.semantico | [Semantico] ACL request recibido: auditoría 9517a687cb494ff7aa06a7ce6937496b -> http://demo-ok
+03:54:51 | INFO    | semweb.diseno | [Diseno] ACL request recibido: auditoría 9517a687cb494ff7aa06a7ce6937496b -> http://demo-ok
+03:54:51 | INFO    | semweb.semantico | [Semantico] inform listo para 9517a687cb494ff7aa06a7ce6937496b: 2 bloques JSON-LD, 0 entidades faltantes
+03:54:51 | INFO    | semweb.semantico | [Semantico] ACL inform(respuesta) enviado: 9517a687cb494ff7aa06a7ce6937496b
+03:54:51 | INFO    | semweb.diseno | [Diseno] inform listo para 9517a687cb494ff7aa06a7ce6937496b: Apropiado (9.0/10)
+03:54:51 | INFO    | semweb.diseno | [Diseno] ACL inform(respuesta) enviado: 9517a687cb494ff7aa06a7ce6937496b
+03:54:51 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de semantico (auditoría 9517a687cb494ff7aa06a7ce6937496b)
+03:54:51 | INFO    | semweb.coordinador | [Coordinador] ACL inform(ok) recibido de diseno (auditoría 9517a687cb494ff7aa06a7ce6937496b)
+03:54:51 | INFO    | semweb.coordinador | [Coordinador] Auditoría 9517a687cb494ff7aa06a7ce6937496b consolidada: done, índice 0.7 (verde)
+
+== 4. Restaurando AUDIT_TIMEOUT por defecto (60 s) ==
+  agents reiniciado con la configuración normal
+
+EVIDENCIA COMPLETA: todo OK

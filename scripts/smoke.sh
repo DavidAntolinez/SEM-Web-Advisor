@@ -64,6 +64,26 @@ codigo=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/auditar" \
 codigo=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/auditorias/estaidnoexiste")
 [ "$codigo" = "404" ]; comprobar $? "auditoría inexistente → 404 (obtuve $codigo)"
 
+echo "== 6. URL caída y tiempo agotado (errores HTTP del API Gateway) =="
+cuerpo=$(curl -s -w '\n%{http_code}' -X POST "$BASE/auditar" -H 'Content-Type: application/json' \
+  -d '{"url":"https://sitio-inexistente-semweb.invalid","tematica":"salud"}')
+codigo=$(echo "$cuerpo" | tail -1)
+[ "$codigo" = "502" ] && echo "$cuerpo" | grep -q '"url_caida"'
+comprobar $? "dominio inexistente → 502 url_caida (obtuve $codigo)"
+
+cuerpo=$(curl -s -m 60 -w '\n%{http_code}' -X POST "$BASE/auditar" -H 'Content-Type: application/json' \
+  -d '{"url":"http://demo-lento/?espera=12","tematica":"salud"}')
+codigo=$(echo "$cuerpo" | tail -1)
+[ "$codigo" = "504" ] && echo "$cuerpo" | grep -q '"tiempo_agotado"'
+comprobar $? "sitio que tarda 12 s → 504 tiempo_agotado (obtuve $codigo)"
+
+echo "== 7. Modo síncrono (?esperar=true): una llamada devuelve el informe =="
+cuerpo=$(curl -s -m 120 -w '\n%{http_code}' -X POST "$BASE/auditar?esperar=true" \
+  -H 'Content-Type: application/json' -d '{"url":"http://demo-ok","tematica":"salud"}')
+codigo=$(echo "$cuerpo" | tail -1)
+[ "$codigo" = "200" ] && echo "$cuerpo" | grep -q '"status": *"done"'
+comprobar $? "POST /auditar?esperar=true → 200 con informe (obtuve $codigo)"
+
 echo ""
 if [ "$fallos" -eq 0 ]; then
   echo "SMOKE COMPLETO: todo OK"

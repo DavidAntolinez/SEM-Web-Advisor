@@ -169,3 +169,52 @@ def test_error_ssl_con_reintento_desactivado(monkeypatch):
     with pytest.raises(RuntimeError, match="certificado SSL"):
         scraper.auditar_url("https://ejemplo.com")
     assert llamadas == [True]
+
+
+# --- Sondeo previo: errores HTTP del API Gateway (URL caída / tiempo agotado) ---
+
+class _RespuestaSondeo:
+    def __init__(self, status):
+        self.status_code = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_sondeo_sitio_que_responde_no_lanza(monkeypatch):
+    monkeypatch.setattr(scraper.requests, "get", lambda *a, **k: _RespuestaSondeo(200))
+    scraper.sondear_url("https://ok.com", timeout=1)
+
+
+@pytest.mark.parametrize(
+    "excepcion,codigo,tipo",
+    [
+        (requests.Timeout("lento"), 504, "tiempo_agotado"),
+        (requests.ConnectionError("rechazada"), 502, "url_caida"),
+    ],
+)
+def test_sondeo_traduce_fallos_de_red(monkeypatch, excepcion, codigo, tipo):
+    def falla(*a, **k):
+        raise excepcion
+
+    monkeypatch.setattr(scraper.requests, "get", falla)
+    with pytest.raises(scraper.SitioInalcanzable) as info:
+        scraper.sondear_url("https://x.com", timeout=1)
+    assert info.value.codigo == codigo
+    assert info.value.tipo == tipo
+
+
+def test_sondeo_estado_http_de_error_es_url_caida(monkeypatch):
+    monkeypatch.setattr(scraper.requests, "get", lambda *a, **k: _RespuestaSondeo(503))
+    with pytest.raises(scraper.SitioInalcanzable) as info:
+        scraper.sondear_url("https://x.com", timeout=1)
+    assert info.value.codigo == 502
+    assert "503" in str(info.value)
+
+
+def test_dominio_inexistente_es_dominio_no_resuelto():
+    with pytest.raises(scraper.DominioNoResuelto):
+        scraper.validar_url("https://dominio-que-no-existe.invalid")

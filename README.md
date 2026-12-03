@@ -23,7 +23,7 @@ Angular (nginx :8080)  →  Express /api/* (:3000)  →  AgenteGateway (Flask in
 | `frontend` | Angular 20 + nginx: formulario, dashboard (semáforo, gráficas, entidades faltantes) e historial |
 | `backend` | API Gateway Express: valida URL/temática, gestiona errores HTTP (400/404/502/504), delega |
 | `agents` | API interna del AgenteGateway (Flask :8000) + los 3 agentes SPADE en dos procesos |
-| `xmpp` | Servidor ejabberd con los JID `coordinador/semantico/diseno@localhost` |
+| `xmpp` | Servidor ejabberd **26.09.1** (versión fijada) con los JID `coordinador/semantico/diseno@localhost` |
 | `mongo` | MongoDB 7: colecciones `Auditorias` y `ReglasTematicas` (seed automático) |
 
 > El contenedor `agents` levanta un puente `socat localhost:5222 → xmpp:5222` porque
@@ -34,7 +34,7 @@ Angular (nginx :8080)  →  Express /api/* (:3000)  →  AgenteGateway (Flask in
 ```bash
 cp .env.example .env
 docker compose up -d --build          # 5 contenedores
-docker compose --profile demo up -d   # + 2 páginas de demo para la defensa
+docker compose --profile demo up -d   # + 3 páginas de demo para la defensa
 ```
 
 Abre <http://localhost:8080>, escribe una URL, elige la temática y pulsa **Auditar**.
@@ -49,6 +49,8 @@ Con el perfil `demo` activo, audita desde la interfaz:
 - `http://demo-ok` (temática **salud**) → semáforo **verde**, diseño Apropiado, entidades presentes.
 - `http://demo-fallos` (temática **salud**) → semáforo **rojo**, diseño Inadecuado, entidades faltantes,
   hallazgos de accesibilidad/SEO/estructura.
+- `http://demo-lento/?espera=12` → **504** «tiempo agotado» (el sitio tarda más que el sondeo previo).
+- `https://sitio-que-no-existe.invalid` → **502** «URL caída».
 
 Estos hosts están en la lista blanca `DEMO_HOSTS` (variable `DEMO_ALLOW_LOCALHOST=1` del
 servicio `agents`, activada en el compose **solo** para los contenedores de demo).
@@ -59,24 +61,42 @@ servicio `agents`, activada en el compose **solo** para los contenedores de demo
 docker compose ps                                   # 5 contenedores healthy
 docker compose exec xmpp ejabberdctl registered_users localhost   # 3 JID
 docker compose exec mongo mongosh --quiet sem_web_advisor --eval "db.ReglasTematicas.countDocuments()"  # 2
-pytest                                              # 136 tests (núcleo Python)
+pytest                                              # 159 tests (núcleo Python)
 .\scripts\smoke.ps1                                 # smoke e2e de punta a punta (o scripts/smoke.sh)
+.\scripts\evidencia-timeouts.ps1                    # timeout ACL real del AgenteDiseno → partial
 ```
 
-El smoke audita las dos páginas demo de punta a punta (Angular → Express → agentes → XMPP → Mongo)
-y comprueba 400/404, el informe consolidado, el semáforo y el historial.
+El smoke audita las páginas demo de punta a punta (Angular → Express → agentes → XMPP → Mongo)
+y comprueba 400/404/502/504, el modo síncrono, el informe consolidado, el semáforo y el historial.
+
+`evidencia-timeouts.ps1` reinicia solo `agents` con `AUDIT_TIMEOUT=5`, audita `demo-lento`
+(su CSS tarda 8 s, así que diseno no contesta a tiempo), comprueba que la auditoría queda
+`partial`, que el `inform` tardío se descarta, guarda los logs y restaura los 60 s.
 
 ## API
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | `POST` | `/api/auditar` | Crea una auditoría `{url, tematica}` → `202 {id, status}` |
+| `POST` | `/api/auditar?esperar=true` | Igual, pero espera a los agentes → `200` con el informe completo (ideal para Postman) |
 | `GET` | `/api/auditorias?limit=` | Historial (sin re-escanear) |
 | `GET` | `/api/auditorias/:id` | Estado y, al terminar, informe JSON-LD completo |
 | `GET` | `/api/tematicas` | Temáticas de `ReglasTematicas` para el selector |
 | `GET` | `/api/health` | Estado propio + agentes + Mongo |
 
-Errores normalizados `{error, code}`: 400 validación, 404 inexistente, 502 agentes caídos, 504 timeout.
+Errores normalizados `{error, code, tipo?}`:
+
+| Código | Cuándo | `tipo` |
+|---|---|---|
+| 400 | URL mal formada, temática inexistente, localhost/IP privada | — |
+| 404 | Auditoría o ruta inexistente | — |
+| 502 | **URL caída**: dominio inexistente, conexión rechazada o el sitio responde HTTP ≥ 400 | `url_caida` |
+| 502 | El contenedor `agents` no responde | — |
+| 504 | **Tiempo agotado**: el sitio no responde en `SONDEO_TIMEOUT` (8 s) o, con `?esperar=true`, la auditoría no termina en `AUDIT_TIMEOUT` + 15 s | `tiempo_agotado` |
+
+Antes de encolar, la API interna **sondea** la URL (solo cabeceras) para responder 502/504 al
+instante en vez de aceptar una auditoría que los agentes no podrán completar. Con `tipo` el
+frontend distingue «el sitio falla» de «nuestra infraestructura falla».
 
 ## Cómo se decide el diagnóstico
 
@@ -103,15 +123,15 @@ recalcula redistribuyendo pesos y el informe avisa de lo que falta.
 ## Estructura
 
 ```
-ontology/mantenimiento_web.owl   Ontología (2 temáticas, 13 problemas, 16 recomendaciones)
+ontology/mantenimiento_web.owl   Ontología v3.0 (27 clases, jerarquías por temática, 13 problemas, 16 recomendaciones)
 core/                            scraper, metadatos (JSON-LD/OG/RDFa), css, difusa, puntuación, JSON-LD
 agents/                          coordinador, semantico, diseno, launcher, api interna + Dockerfile
 gateway/                         API Gateway Express (valida y delega, sin tocar Mongo)
 frontend/                        Angular 20 (formulario, dashboard con Chart.js, historial) + nginx
-demo/                            sitio-ok y sitio-fallos para la defensa (perfil demo)
+demo/                            sitio-ok, sitio-fallos y sitio-lento (timeouts) para la defensa (perfil demo)
 db/                              mongo.py (Auditorias) y mongo-init.js (seed ReglasTematicas)
-tests/                           136 pruebas (unitarias + contrato de la API interna)
-scripts/                         smoke.ps1 / smoke.sh (e2e de punta a punta)
+tests/                           159 pruebas (unitarias + contrato de la API interna)
+scripts/                         smoke.ps1 / smoke.sh (e2e) y evidencia-timeouts.ps1 (timeout ACL)
 docs/                            plan, estado, manual, matriz de trazabilidad y evidencias
 ```
 
@@ -135,7 +155,25 @@ Usa **Python 3.13** (SPADE 4.1.4 no admite parches 3.14.x) y Node 20 LTS.
 python ontology/validar_owl.py     # HermiT vía owlready2 (requiere Java)
 ```
 
-Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias).
+Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias, 27 clases).
+
+### Jerarquías por temática
+
+Cada concepto temático se especializa en una subclase por temática; los individuos se tipan
+con la subclase de su rama y las reglas restringen (`owl:allValuesFrom`) sus elementos a esa rama:
+
+```
+Tematica          ├─ TematicaSalud           (Salud)          └─ TematicaEducacion        (EducacionUniversitaria)
+ReglaTematica     ├─ ReglaTematicaSalud      (ReglaSalud)     └─ ReglaTematicaEducacion   (ReglaEducacion)
+EntidadRequerida  ├─ EntidadSalud            (MedicalOrganization, Physician)
+                  └─ EntidadEducacion        (CollegeOrUniversity, Course)
+PaletaCromatica   ├─ PaletaSalud                              └─ PaletaEducacion
+Tipografia        ├─ TipografiaSalud                          └─ TipografiaEducacion
+CriterioDiseno    ├─ CriterioDisenoSalud                      └─ CriterioDisenoEducacion
+```
+
+Las dos ramas son disjuntas (`owl:disjointWith`). Las consultas SPARQL usan
+`rdf:type/rdfs:subClassOf*`, así encuentran los individuos sin necesitar el razonador.
 
 ## Solución de problemas
 
@@ -144,7 +182,8 @@ Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias).
 | `agents` reinicia sin parar | Mira `docker logs sem_web_advisor_agents`: si XMPP no está listo el launcher reintenta 10 veces |
 | Auditoría queda en `pending` | Los agentes no consumen la cola: comprueba que los 3 JID existan (`ejabberdctl registered_users`) |
 | Sitios lentos no terminan | Sube `SCRAPER_TIMEOUT` y `AUDIT_TIMEOUT` en `.env` y reinicia `agents` |
-| `502` al auditar | El contenedor `agents` no está sano: `docker compose ps` y `docker compose logs agents` |
+| `502` con `tipo: url_caida` | El sitio auditado no responde: revisa la dirección |
+| `502` sin `tipo` | El contenedor `agents` no está sano: `docker compose ps` y `docker compose logs agents` |
 | Quiero auditar una URL local | Solo con la lista blanca `DEMO_HOSTS` (activada para la demo); localhost está bloqueado por SSRF |
 | Build del frontend falla | Node 20 LTS y `npm ci` dentro del contenedor; borra la imagen con `docker compose build --no-cache frontend` |
 | HermiT no corre | Necesita Java: instala `default-jre` o ejecuta la validación en el host |
@@ -155,15 +194,15 @@ Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias).
 |---|---|---|
 | **E1** · Docker Mongo + XMPP | `docker-compose.yml` | `docs/evidencia/entrega1.txt`, `compose-ps.txt` |
 | **E1** · 3 JID activos | `CTL_ON_START` idempotente | `entrega23.txt`, `logs-acl.txt` |
-| **E1** · Ontología válida (2 temáticas) | `ontology/mantenimiento_web.owl` v2.1 | `hermit.txt` |
+| **E1** · Ontología válida con jerarquías por temática | `ontology/mantenimiento_web.owl` v3.0 | `hermit.txt` |
 | **E1** · `ReglasTematicas` (2 documentos) + seed | `db/mongo-init.js` | `entrega1.txt` |
 | **E2** · Contenedor de agentes conectado a XMPP y Mongo | `agents/Dockerfile`, `agents/start.sh` | `entrega23.txt`, `logs-acl.txt` |
-| **E2** · FIPA-ACL request/inform paralelo con timeout | `agents/coordinador.py` | `logs-acl.txt` |
+| **E2** · FIPA-ACL request/inform paralelo con timeout | `agents/coordinador.py` | `logs-acl.txt`, `timeouts-acl.txt` |
 | **E2** · Análisis semántico (entidades presentes/faltantes) | `agents/semantico.py`, `core/metadatos.py` | `auditorias-demo.json` |
 | **E2** · Difusa UI/UX (Apropiado/Aceptable/Inadecuado) | `agents/diseno.py`, `core/fuzzy.py` | `auditorias-demo.json` |
 | **E2** · Endpoint interno que persiste en `Auditorias` | `agents/api.py` | `smoke-e2e.txt` |
 | **E3** · 5 contenedores en red interna | `docker-compose.yml` | `compose-ps.txt` |
-| **E3** · Express valida, gestiona errores, JSON limpio | `gateway/src/` | `smoke-e2e.txt` (400/404/502/504) |
+| **E3** · Express valida, gestiona errores (URL caída / tiempo agotado), JSON limpio | `gateway/src/`, `agents/api.py` | `smoke-e2e.txt` (secciones 5-7) |
 | **E3** · Dashboard Angular con carga, gráficas y alertas | `frontend/src/app/features/` | `docs/capturas/` |
 | **E3** · Historial sin re-escanear | `features/historial` | `05-historial.png`, `smoke-e2e.txt` |
 | **E3** · Demo en vivo (página conforme y con fallos) | `demo/` + perfil `demo` | `smoke-e2e.txt`, `auditorias-demo.json` |

@@ -68,6 +68,8 @@ curl http://localhost:8080/api/tematicas
 
 | Síntoma | Qué hacer |
 |---|---|
+| «URL caída…» (502) | El sitio no existe o no responde: revisa la dirección |
+| «…tiempo agotado» (504) | El sitio tarda más de 8 s: inténtalo más tarde o sube `SONDEO_TIMEOUT` |
 | «El servicio de agentes no está disponible» (502) | `docker compose ps`: levanta/reinicia `agents` |
 | La auditoría no avanza de «En cola» | Comprueba los JID en ejabberd y los logs de `agents` |
 | Página muy lenta da timeout | Sube `SCRAPER_TIMEOUT`/`AUDIT_TIMEOUT` en `.env` |

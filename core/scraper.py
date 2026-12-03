@@ -21,6 +21,26 @@ TIMEOUT_POR_DEFECTO = 10.0
 # A partir de aquí la carga deja de ser «Rápida» en el motor difuso.
 UMBRAL_CARGA_LENTA = 3.0
 TIPOS_SIN_ETIQUETA = {"hidden", "submit", "button", "reset", "image"}
+# Sondeo previo (antes de encolar): corto, para responder rápido al API Gateway.
+TIMEOUT_SONDEO_POR_DEFECTO = 8.0
+
+
+class SitioInalcanzable(RuntimeError):
+    """La URL es válida pero el sitio no se puede auditar ahora mismo.
+
+    ``codigo`` es el estado HTTP que debe devolver el API Gateway:
+    502 (sitio caído, DNS inexistente, error HTTP del sitio) o 504 (tiempo agotado).
+    ``tipo`` es una clave estable para el frontend: ``url_caida`` o ``tiempo_agotado``.
+    """
+
+    def __init__(self, mensaje: str, codigo: int, tipo: str):
+        super().__init__(mensaje)
+        self.codigo = codigo
+        self.tipo = tipo
+
+
+class DominioNoResuelto(ValueError):
+    """El dominio no existe en DNS (se trata como «URL caída», no como URL mal escrita)."""
 
 
 def validar_url(url: str) -> str:
@@ -42,7 +62,7 @@ def validar_url(url: str) -> str:
     try:
         direcciones = socket.getaddrinfo(host, None)
     except socket.gaierror as exc:
-        raise ValueError(f"No se pudo resolver el dominio '{host}'.") from exc
+        raise DominioNoResuelto(f"No se pudo resolver el dominio '{host}'.") from exc
 
     for datos in direcciones:
         ip = ipaddress.ip_address(datos[4][0])
@@ -216,6 +236,61 @@ def descargar_html(url: str, timeout: float | None = None) -> dict:
         "ssl_invalido": ssl_invalido,
         "ssl_verificado": verificar_inicial and not ssl_invalido,
     }
+
+
+def sondear_url(url: str, timeout: float | None = None) -> None:
+    """Comprueba que el sitio responde **antes** de encolar la auditoría.
+
+    Así el API Gateway puede contestar con un error HTTP claro (guía, Entrega 3:
+    «URL caída o tiempo agotado») en lugar de aceptar una auditoría que los
+    agentes no podrán completar. Solo lee las cabeceras (``stream=True``).
+
+    Lanza ``SitioInalcanzable`` con 502 (caída / DNS / HTTP >= 400) o 504 (timeout).
+    """
+    if timeout is None:
+        timeout = float(os.getenv("SONDEO_TIMEOUT", TIMEOUT_SONDEO_POR_DEFECTO))
+
+    def pedir(verificar: bool):
+        return requests.get(
+            url,
+            timeout=timeout,
+            headers={"User-Agent": USER_AGENT},
+            allow_redirects=True,
+            verify=verificar,
+            stream=True,
+        )
+
+    try:
+        try:
+            respuesta = pedir(verificar_ssl())
+        except requests.exceptions.SSLError:
+            if not _permitir_fallback_ssl():
+                raise
+            # Certificado inválido: el sitio responde; el informe lo marcará.
+            respuesta = pedir(False)
+    except requests.Timeout as exc:
+        raise SitioInalcanzable(
+            f"El sitio no respondió en {timeout:g} s (tiempo agotado).", 504, "tiempo_agotado"
+        ) from exc
+    except requests.exceptions.SSLError as exc:
+        raise SitioInalcanzable(
+            "El certificado SSL del sitio no es válido y el reintento sin verificación "
+            "está desactivado (SCRAPER_SSL_FALLBACK=0).",
+            502,
+            "url_caida",
+        ) from exc
+    except requests.RequestException as exc:
+        raise SitioInalcanzable(
+            f"El sitio no responde (URL caída o rechazó la conexión): {exc.__class__.__name__}.",
+            502,
+            "url_caida",
+        ) from exc
+
+    with respuesta:
+        if respuesta.status_code >= 400:
+            raise SitioInalcanzable(
+                f"El sitio respondió con estado HTTP {respuesta.status_code}.", 502, "url_caida"
+            )
 
 
 def auditar_url(url: str, timeout: float | None = None) -> dict:

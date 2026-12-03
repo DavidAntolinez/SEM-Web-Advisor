@@ -21,7 +21,9 @@ services:
       - semnet
 
   xmpp:
-    image: ghcr.io/processone/ejabberd:latest
+    # Versión fijada (no :latest) para que el despliegue sea reproducible:
+    # una release nueva de ejabberd no puede romper la defensa.
+    image: ghcr.io/processone/ejabberd:26.09.1
     container_name: sem_web_advisor_xmpp
     restart: unless-stopped
     environment:
@@ -59,12 +61,13 @@ services:
       - AGENTS_API_PORT=8000
       - AUDIT_TIMEOUT=${AUDIT_TIMEOUT:-60}
       - SCRAPER_TIMEOUT=${SCRAPER_TIMEOUT:-10}
+      - SONDEO_TIMEOUT=${SONDEO_TIMEOUT:-8}
       - SCRAPER_SSL_FALLBACK=${SCRAPER_SSL_FALLBACK:-1}
       # Solo para la defensa: permite auditar los hosts de la lista blanca
       # (contenedores demo de la red interna). Fuera de esa lista sigue
       # bloqueado localhost y las IPs privadas.
       - DEMO_ALLOW_LOCALHOST=1
-      - DEMO_HOSTS=${DEMO_HOSTS:-demo-ok,demo-fallos}
+      - DEMO_HOSTS=${DEMO_HOSTS:-demo-ok,demo-fallos,demo-lento}
     expose:
       - "8000"
     depends_on:
@@ -128,6 +131,21 @@ services:
     profiles: ["demo"]
     volumes:
       - ./demo/sitio-fallos:/usr/share/nginx/html:ro
+    networks:
+      - semnet
+
+  # Página con respuesta lenta para evidenciar los timeouts:
+  # http://demo-lento/?espera=12 → 504 del sondeo; su CSS tarda 8 s → timeout ACL
+  # del AgenteDiseno cuando AUDIT_TIMEOUT < 8 (scripts/evidencia-timeouts.ps1).
+  demo-lento:
+    image: python:3.13-slim
+    container_name: sem_web_advisor_demo_lento
+    profiles: ["demo"]
+    command: ["python", "-u", "/srv/servidor.py"]
+    environment:
+      - DEMO_LENTO_ESPERA=${DEMO_LENTO_ESPERA:-8}
+    volumes:
+      - ./demo/sitio-lento/servidor.py:/srv/servidor.py:ro
     networks:
       - semnet
 

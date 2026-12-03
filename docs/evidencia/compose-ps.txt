@@ -1,8 +1,9 @@
-NAME                          IMAGE                                                                     COMMAND                  SERVICE       CREATED          STATUS                    PORTS
-sem_web_advisor_agents        sem-web-advisor-agents                                                    "bash agents/start.sh"   agents        3 minutes ago    Up 3 minutes (healthy)    8000/tcp
-sem_web_advisor_backend       sha256:d85357a47c68c3a3e51db9cc8c157d5fbc87d7a3ae50be66c71f6101c62a72c2   "docker-entrypoint.sÔÇª"   backend       27 minutes ago   Up 27 minutes (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
-sem_web_advisor_demo_fallos   nginx:alpine                                                              "/docker-entrypoint.ÔÇª"   demo-fallos   30 minutes ago   Up 30 minutes             80/tcp
-sem_web_advisor_demo_ok       nginx:alpine                                                              "/docker-entrypoint.ÔÇª"   demo-ok       30 minutes ago   Up 30 minutes             80/tcp
-sem_web_advisor_frontend      sem-web-advisor-frontend                                                  "/docker-entrypoint.ÔÇª"   frontend      4 minutes ago    Up 4 minutes (healthy)    0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
-sem_web_advisor_mongo         mongo:7                                                                   "docker-entrypoint.sÔÇª"   mongo         6 days ago       Up 47 minutes (healthy)   0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
-sem_web_advisor_xmpp          ghcr.io/processone/ejabberd:latest                                        "/sbin/tini -- ejabbÔÇª"   xmpp          6 days ago       Up 47 minutes (healthy)   0.0.0.0:5222->5222/tcp, [::]:5222->5222/tcp, 0.0.0.0:5280->5280/tcp, [::]:5280->5280/tcp
+NAME                          IMAGE                                 COMMAND                  SERVICE       CREATED              STATUS                        PORTS
+sem_web_advisor_agents        sem-web-advisor-agents                "bash agents/start.sh"   agents        About a minute ago   Up About a minute (healthy)   8000/tcp
+sem_web_advisor_backend       sem-web-advisor-backend               "docker-entrypoint.s…"   backend       3 minutes ago        Up 2 minutes (healthy)        0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+sem_web_advisor_demo_fallos   nginx:alpine                          "/docker-entrypoint.…"   demo-fallos   4 minutes ago        Up 4 minutes                  80/tcp
+sem_web_advisor_demo_lento    python:3.13-slim                      "python -u /srv/serv…"   demo-lento    3 minutes ago        Up 3 minutes                  
+sem_web_advisor_demo_ok       nginx:alpine                          "/docker-entrypoint.…"   demo-ok       4 minutes ago        Up 4 minutes                  80/tcp
+sem_web_advisor_frontend      sem-web-advisor-frontend              "/docker-entrypoint.…"   frontend      3 minutes ago        Up 2 minutes (healthy)        0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+sem_web_advisor_mongo         mongo:7                               "docker-entrypoint.s…"   mongo         4 minutes ago        Up 4 minutes (healthy)        0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
+sem_web_advisor_xmpp          ghcr.io/processone/ejabberd:26.09.1   "/sbin/tini -- ejabb…"   xmpp          4 minutes ago        Up 4 minutes (healthy)        0.0.0.0:5222->5222/tcp, [::]:5222->5222/tcp, 0.0.0.0:5280->5280/tcp, [::]:5280->5280/tcp

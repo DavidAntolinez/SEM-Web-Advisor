@@ -10,7 +10,7 @@
   <owl:Ontology rdf:about="http://ejemplo.org/mantenimiento_web">
     <rdfs:label xml:lang="es">Ontología de Mantenimiento Web</rdfs:label>
     <rdfs:comment xml:lang="es">Vocabulario del sistema SEM-Web-Advisor: buenas prácticas, problemas detectables, estados del sitio y recomendaciones que vinculan cada problema con su solución.</rdfs:comment>
-    <owl:versionInfo>2.0</owl:versionInfo>
+    <owl:versionInfo>3.0</owl:versionInfo>
     <rdfs:seeAlso rdf:resource="https://schema.org/"/>
   </owl:Ontology>
 
@@ -120,6 +120,170 @@
     <rdfs:comment xml:lang="es">Umbral de color, contraste o tipografía para evaluar el diseño de una página.</rdfs:comment>
   </owl:Class>
 
+  <!-- ============ JERARQUÍAS POR TEMÁTICA (Salud / Educación Universitaria) ============ -->
+  <!-- Cada clase temática general se especializa en una subclase por temática:
+
+       Tematica          ├─ TematicaSalud            └─ TematicaEducacion
+       ReglaTematica     ├─ ReglaTematicaSalud       └─ ReglaTematicaEducacion
+       EntidadRequerida  ├─ EntidadSalud             └─ EntidadEducacion
+       PaletaCromatica   ├─ PaletaSalud              └─ PaletaEducacion
+       Tipografia        ├─ TipografiaSalud          └─ TipografiaEducacion
+       CriterioDiseno    ├─ CriterioDisenoSalud      └─ CriterioDisenoEducacion
+
+       Las reglas de cada temática se restringen (owl:someValuesFrom / owl:allValuesFrom)
+       a los elementos de su propia rama, así el razonador detecta, por ejemplo, una
+       regla de Salud que exija una entidad de Educación. -->
+
+  <!-- Temáticas -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#TematicaSalud">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#Tematica"/>
+    <rdfs:label xml:lang="es">Temática Salud</rdfs:label>
+    <rdfs:comment xml:lang="es">Sitios de clínicas, hospitales, EPS y profesionales de la salud.</rdfs:comment>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#TematicaEducacion">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#Tematica"/>
+    <rdfs:label xml:lang="es">Temática Educación Universitaria</rdfs:label>
+    <rdfs:comment xml:lang="es">Sitios de universidades, facultades y programas académicos.</rdfs:comment>
+  </owl:Class>
+
+  <!-- Entidades requeridas por temática -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#EntidadSalud">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdfs:label xml:lang="es">Entidad de Salud</rdfs:label>
+    <rdfs:comment xml:lang="es">Tipos Schema.org del dominio médico (MedicalOrganization, Physician...).</rdfs:comment>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#EntidadEducacion">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdfs:label xml:lang="es">Entidad de Educación</rdfs:label>
+    <rdfs:comment xml:lang="es">Tipos Schema.org del dominio académico (CollegeOrUniversity, Course...).</rdfs:comment>
+  </owl:Class>
+
+  <!-- Paletas por temática -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#PaletaSalud">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaCromatica"/>
+    <rdfs:label xml:lang="es">Paleta de Salud</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#PaletaEducacion">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaCromatica"/>
+    <rdfs:label xml:lang="es">Paleta de Educación</rdfs:label>
+  </owl:Class>
+
+  <!-- Tipografías por temática -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#TipografiaSalud">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#Tipografia"/>
+    <rdfs:label xml:lang="es">Tipografía de Salud</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#TipografiaEducacion">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#Tipografia"/>
+    <rdfs:label xml:lang="es">Tipografía de Educación</rdfs:label>
+  </owl:Class>
+
+  <!-- Criterios de diseño por temática -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#CriterioDisenoSalud">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDiseno"/>
+    <rdfs:label xml:lang="es">Criterio de diseño de Salud</rdfs:label>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#CriterioDisenoEducacion">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDiseno"/>
+    <rdfs:label xml:lang="es">Criterio de diseño de Educación</rdfs:label>
+  </owl:Class>
+
+  <!-- Reglas por temática, restringidas a los elementos de su rama -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#ReglaTematicaSalud">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:label xml:lang="es">Regla temática de Salud</rdfs:label>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#aplicaTematica"/>
+        <owl:someValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#TematicaSalud"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#requiereEntidad"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadSalud"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#tienePaleta"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaSalud"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#tieneTipografia"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#TipografiaSalud"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#tieneCriterio"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDisenoSalud"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#ReglaTematicaEducacion">
+    <rdfs:subClassOf rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:label xml:lang="es">Regla temática de Educación</rdfs:label>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#aplicaTematica"/>
+        <owl:someValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#TematicaEducacion"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#requiereEntidad"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadEducacion"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#tienePaleta"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaEducacion"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#tieneTipografia"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#TipografiaEducacion"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:subClassOf>
+      <owl:Restriction>
+        <owl:onProperty rdf:resource="http://ejemplo.org/mantenimiento_web#tieneCriterio"/>
+        <owl:allValuesFrom rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDisenoEducacion"/>
+      </owl:Restriction>
+    </rdfs:subClassOf>
+  </owl:Class>
+
+  <!-- Las dos ramas de cada jerarquía temática son disjuntas -->
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#TematicaSalud">
+    <owl:disjointWith rdf:resource="http://ejemplo.org/mantenimiento_web#TematicaEducacion"/>
+  </owl:Class>
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#ReglaTematicaSalud">
+    <owl:disjointWith rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematicaEducacion"/>
+  </owl:Class>
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#EntidadSalud">
+    <owl:disjointWith rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadEducacion"/>
+  </owl:Class>
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#PaletaSalud">
+    <owl:disjointWith rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaEducacion"/>
+  </owl:Class>
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#TipografiaSalud">
+    <owl:disjointWith rdf:resource="http://ejemplo.org/mantenimiento_web#TipografiaEducacion"/>
+  </owl:Class>
+  <owl:Class rdf:about="http://ejemplo.org/mantenimiento_web#CriterioDisenoSalud">
+    <owl:disjointWith rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDisenoEducacion"/>
+  </owl:Class>
+
   <!-- Las clases principales no comparten instancias -->
   <owl:AllDisjointClasses>
     <owl:members rdf:parseType="Collection">
@@ -208,27 +372,37 @@
 
   <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#requiereEntidad">
     <rdfs:label xml:lang="es">requiere entidad</rdfs:label>
-    <rdfs:comment xml:lang="es">Relaciona una regla temática con la entidad requerida (o viceversa, según convenga al modelo).</rdfs:comment>
+    <rdfs:comment xml:lang="es">Relaciona una regla temática con una entidad Schema.org que la página debe declarar.</rdfs:comment>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
   </owl:ObjectProperty>
 
   <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#tienePaleta">
     <rdfs:label xml:lang="es">tiene paleta</rdfs:label>
     <rdfs:comment xml:lang="es">Relaciona una regla temática con su paleta cromática.</rdfs:comment>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaCromatica"/>
   </owl:ObjectProperty>
 
   <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#tieneTipografia">
     <rdfs:label xml:lang="es">tiene tipografía</rdfs:label>
     <rdfs:comment xml:lang="es">Relaciona una regla temática con su tipografía recomendada.</rdfs:comment>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#Tipografia"/>
   </owl:ObjectProperty>
 
   <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#tieneCriterio">
     <rdfs:label xml:lang="es">tiene criterio</rdfs:label>
     <rdfs:comment xml:lang="es">Relaciona una regla temática con sus umbrales de diseño.</rdfs:comment>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDiseno"/>
   </owl:ObjectProperty>
 
   <owl:ObjectProperty rdf:about="http://ejemplo.org/mantenimiento_web#aplicaTematica">
     <rdfs:label xml:lang="es">aplica temática</rdfs:label>
     <rdfs:comment xml:lang="es">Relaciona una regla temática con la temática que describe.</rdfs:comment>
+    <rdfs:domain rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdfs:range rdf:resource="http://ejemplo.org/mantenimiento_web#Tematica"/>
   </owl:ObjectProperty>
 
   <!-- ==================== PROPIEDADES DE DATOS ==================== -->
@@ -361,13 +535,13 @@
   <!-- ==================== TEMÁTICAS ==================== -->
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#Salud">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Tematica"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#TematicaSalud"/>
     <rdfs:label xml:lang="es">Salud</rdfs:label>
     <mw:nombreTematica>salud</mw:nombreTematica>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EducacionUniversitaria">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Tematica"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#TematicaEducacion"/>
     <rdfs:label xml:lang="es">Educación Universitaria</rdfs:label>
     <mw:nombreTematica>educacion</mw:nombreTematica>
   </owl:NamedIndividual>
@@ -382,7 +556,7 @@
   <!-- Regla temática: Salud -->
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ReglaSalud">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematicaSalud"/>
     <rdfs:label xml:lang="es">Regla temática Salud</rdfs:label>
     <mw:aplicaTematica rdf:resource="http://ejemplo.org/mantenimiento_web#Salud"/>
     <mw:requiereEntidad rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadMedica"/>
@@ -393,34 +567,34 @@
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadMedica">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadSalud"/>
     <rdfs:label xml:lang="es">Entidad MedicalOrganization</rdfs:label>
     <mw:tipoSchema>schema:MedicalOrganization</mw:tipoSchema>
     <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</mw:obligatoria>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadMedico">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadSalud"/>
     <rdfs:label xml:lang="es">Entidad Physician</rdfs:label>
     <mw:tipoSchema>schema:Physician</mw:tipoSchema>
     <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</mw:obligatoria>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ColorSalud1">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaCromatica"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaSalud"/>
     <rdfs:label xml:lang="es">Azul confianza Salud</rdfs:label>
     <mw:codigoHex>#0B5FFF</mw:codigoHex>
     <mw:usoColor>principal</mw:usoColor>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#FuenteSalud">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Tipografia"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#TipografiaSalud"/>
     <rdfs:label xml:lang="es">Fuente Roboto</rdfs:label>
     <mw:familiaFuente>Roboto</mw:familiaFuente>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#CriterioSalud">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDiseno"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDisenoSalud"/>
     <rdfs:label xml:lang="es">Criterio de diseño Salud</rdfs:label>
     <mw:umbral rdf:datatype="http://www.w3.org/2001/XMLSchema#float">0.18</mw:umbral>
   </owl:NamedIndividual>
@@ -428,7 +602,7 @@
   <!-- Regla temática: Educación Universitaria -->
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ReglaEducacion">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematica"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#ReglaTematicaEducacion"/>
     <rdfs:label xml:lang="es">Regla temática Educación Universitaria</rdfs:label>
     <mw:aplicaTematica rdf:resource="http://ejemplo.org/mantenimiento_web#EducacionUniversitaria"/>
     <mw:requiereEntidad rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadUniversidad"/>
@@ -439,34 +613,34 @@
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadUniversidad">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadEducacion"/>
     <rdfs:label xml:lang="es">Entidad CollegeOrUniversity</rdfs:label>
     <mw:tipoSchema>schema:CollegeOrUniversity</mw:tipoSchema>
     <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</mw:obligatoria>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#EntidadCurso">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadRequerida"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#EntidadEducacion"/>
     <rdfs:label xml:lang="es">Entidad Course</rdfs:label>
     <mw:tipoSchema>schema:Course</mw:tipoSchema>
     <mw:obligatoria rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</mw:obligatoria>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#ColorEducacion1">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaCromatica"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#PaletaEducacion"/>
     <rdfs:label xml:lang="es">Azul institucional Educación</rdfs:label>
     <mw:codigoHex>#003366</mw:codigoHex>
     <mw:usoColor>principal</mw:usoColor>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#FuenteEducacion">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#Tipografia"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#TipografiaEducacion"/>
     <rdfs:label xml:lang="es">Fuente Merriweather</rdfs:label>
     <mw:familiaFuente>Merriweather</mw:familiaFuente>
   </owl:NamedIndividual>
 
   <owl:NamedIndividual rdf:about="http://ejemplo.org/mantenimiento_web#CriterioEducacion">
-    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDiseno"/>
+    <rdf:type rdf:resource="http://ejemplo.org/mantenimiento_web#CriterioDisenoEducacion"/>
     <rdfs:label xml:lang="es">Criterio de diseño Educación</rdfs:label>
     <mw:umbral rdf:datatype="http://www.w3.org/2001/XMLSchema#float">0.20</mw:umbral>
   </owl:NamedIndividual>

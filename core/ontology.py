@@ -18,6 +18,7 @@ ORDEN_PRIORIDAD = {"Alta": 0, "Media": 1, "Baja": 2}
 
 _PREFIJOS = """
 PREFIX mw: <http://ejemplo.org/mantenimiento_web#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 """
 
@@ -112,17 +113,19 @@ def _sugeridas_por_estado(estado: str) -> list[dict]:
     ]
 
 
-# Consultas para el análisis por temática (Salud, Educación Universitaria)
+# Consultas para el análisis por temática (Salud, Educación Universitaria).
+# Los individuos están tipados con la subclase de su temática (ReglaTematicaSalud,
+# TematicaEducacion...): rdf:type/rdfs:subClassOf* los alcanza sin razonador.
 _SPARQL_TEMATICAS = _PREFIJOS + """
 SELECT ?t ?nombre WHERE {
-  ?t a mw:Tematica ;
+  ?t rdf:type/rdfs:subClassOf* mw:Tematica ;
      mw:nombreTematica ?nombre .
 }
 """
 
 _SPARQL_ENTIDADES_REQUERIDAS = _PREFIJOS + """
 SELECT ?ent ?tipo ?obligatoria WHERE {
-  ?regla a mw:ReglaTematica ;
+  ?regla rdf:type/rdfs:subClassOf* mw:ReglaTematica ;
          mw:aplicaTematica ?t ;
          mw:requiereEntidad ?ent .
   ?ent mw:tipoSchema ?tipo ;
@@ -132,7 +135,7 @@ SELECT ?ent ?tipo ?obligatoria WHERE {
 
 _SPARQL_PALETA = _PREFIJOS + """
 SELECT ?color ?uso WHERE {
-  ?regla a mw:ReglaTematica ;
+  ?regla rdf:type/rdfs:subClassOf* mw:ReglaTematica ;
          mw:aplicaTematica ?t ;
          mw:tienePaleta ?p .
   ?p mw:codigoHex ?color ;
@@ -142,7 +145,7 @@ SELECT ?color ?uso WHERE {
 
 _SPARQL_TIPOGRAFIAS = _PREFIJOS + """
 SELECT ?familia WHERE {
-  ?regla a mw:ReglaTematica ;
+  ?regla rdf:type/rdfs:subClassOf* mw:ReglaTematica ;
          mw:aplicaTematica ?t ;
          mw:tieneTipografia ?f .
   ?f mw:familiaFuente ?familia .
@@ -151,7 +154,7 @@ SELECT ?familia WHERE {
 
 _SPARQL_CRITERIO = _PREFIJOS + """
 SELECT ?umbral WHERE {
-  ?regla a mw:ReglaTematica ;
+  ?regla rdf:type/rdfs:subClassOf* mw:ReglaTematica ;
          mw:aplicaTematica ?t ;
          mw:tieneCriterio ?c .
   ?c mw:umbral ?umbral .

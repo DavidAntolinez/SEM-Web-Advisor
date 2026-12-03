@@ -161,3 +161,54 @@ def test_salud_requiere_dos_entidades_y_falta_el_medico():
     tipos_faltantes = {e["tipo"] for e in resultado["faltantes"]}
     assert tipos_faltantes == {"schema:Physician"}
     assert resultado["faltantes"][0]["obligatoria"] is False
+
+
+# --- Jerarquías por temática (guía, Entrega 1: "jerarquías claras por temática") ---
+
+JERARQUIA_TEMATICA = {
+    "Tematica": ("TematicaSalud", "TematicaEducacion"),
+    "ReglaTematica": ("ReglaTematicaSalud", "ReglaTematicaEducacion"),
+    "EntidadRequerida": ("EntidadSalud", "EntidadEducacion"),
+    "PaletaCromatica": ("PaletaSalud", "PaletaEducacion"),
+    "Tipografia": ("TipografiaSalud", "TipografiaEducacion"),
+    "CriterioDiseno": ("CriterioDisenoSalud", "CriterioDisenoEducacion"),
+}
+
+
+@pytest.mark.parametrize("padre,hijas", JERARQUIA_TEMATICA.items())
+def test_cada_clase_tematica_tiene_subclase_por_tematica(padre, hijas):
+    grafo = cargar_ontologia()
+    from rdflib.namespace import RDFS
+
+    for hija in hijas:
+        assert (MW[hija], RDFS.subClassOf, MW[padre]) in grafo
+    salud, educacion = hijas
+    assert (MW[salud], OWL.disjointWith, MW[educacion]) in grafo
+
+
+@pytest.mark.parametrize(
+    "individuo,clase",
+    [
+        ("Salud", "TematicaSalud"),
+        ("EducacionUniversitaria", "TematicaEducacion"),
+        ("ReglaSalud", "ReglaTematicaSalud"),
+        ("ReglaEducacion", "ReglaTematicaEducacion"),
+        ("EntidadMedica", "EntidadSalud"),
+        ("EntidadMedico", "EntidadSalud"),
+        ("EntidadUniversidad", "EntidadEducacion"),
+        ("EntidadCurso", "EntidadEducacion"),
+    ],
+)
+def test_individuos_tipados_con_la_subclase_de_su_tematica(individuo, clase):
+    assert (MW[individuo], RDF.type, MW[clase]) in cargar_ontologia()
+
+
+def test_las_consultas_alcanzan_individuos_por_la_jerarquia():
+    """SPARQL sigue rdfs:subClassOf* para encontrar reglas y temáticas tipadas por subclase."""
+    assert {t["id"] for t in tematicas()} == {"Salud", "EducacionUniversitaria"}
+    assert {e["tipo"] for e in entidades_requeridas("EducacionUniversitaria")} == {
+        "schema:CollegeOrUniversity",
+        "schema:Course",
+    }
+    assert paleta_recomendada("Salud")
+    assert tipografias_recomendadas("EducacionUniversitaria") == ["Merriweather"]

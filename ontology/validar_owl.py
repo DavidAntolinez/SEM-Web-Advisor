@@ -35,7 +35,7 @@ def validar() -> dict:
     individuos_despues = len(list(onto.individuals()))
 
     return {
-        "ruta": str(RUTA_OWL),
+        "ruta": RUTA_OWL.relative_to(RUTA_OWL.parent.parent).as_posix(),
         "inconsistente": inconsistente,
         "error": error,
         "clases_antes": clases_antes,

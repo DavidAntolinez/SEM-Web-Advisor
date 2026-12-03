@@ -102,6 +102,35 @@ try {
 }
 Comprobar ($codigo404 -eq 404) "auditoría inexistente → 404 (obtuve $codigo404)"
 
+# POST /auditar que devuelve { codigo, cuerpo } también cuando la respuesta es de error.
+function PostAuditar($cuerpoJson, $query = "") {
+    try {
+        $r = Invoke-RestMethod -Uri "$Base/auditar$query" -Method Post -ContentType "application/json" `
+            -Body $cuerpoJson -TimeoutSec 120
+        return @{ codigo = 200; cuerpo = $r }
+    } catch {
+        $cuerpo = $null
+        if ($_.ErrorDetails.Message) { $cuerpo = $_.ErrorDetails.Message | ConvertFrom-Json }
+        return @{ codigo = [int]$_.Exception.Response.StatusCode; cuerpo = $cuerpo }
+    }
+}
+
+Escribir "== 6. URL caída y tiempo agotado (errores HTTP del API Gateway) =="
+$r = PostAuditar '{"url":"https://sitio-inexistente-semweb.invalid","tematica":"salud"}'
+Comprobar ($r.codigo -eq 502 -and $r.cuerpo.tipo -eq "url_caida") `
+    "dominio inexistente → 502 url_caida (obtuve $($r.codigo) $($r.cuerpo.tipo))"
+Escribir "          mensaje: $($r.cuerpo.error)"
+
+$r = PostAuditar '{"url":"http://demo-lento/?espera=12","tematica":"salud"}'
+Comprobar ($r.codigo -eq 504 -and $r.cuerpo.tipo -eq "tiempo_agotado") `
+    "sitio que tarda 12 s → 504 tiempo_agotado (obtuve $($r.codigo) $($r.cuerpo.tipo))"
+Escribir "          mensaje: $($r.cuerpo.error)"
+
+Escribir "== 7. Modo síncrono (?esperar=true): una llamada devuelve el informe =="
+$r = PostAuditar '{"url":"http://demo-ok","tematica":"salud"}' "?esperar=true"
+Comprobar ($r.codigo -eq 200 -and $r.cuerpo.status -eq "done") `
+    "POST /auditar?esperar=true → 200 con informe (estado $($r.cuerpo.status), índice $($r.cuerpo.indice.indice))"
+
 Escribir ""
 if ($fallos -eq 0) {
     Escribir "SMOKE COMPLETO: todo OK"

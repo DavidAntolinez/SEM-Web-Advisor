@@ -3,8 +3,12 @@
 
 const AGENTS_URL = (process.env.AGENTS_URL || "http://localhost:8000").replace(/\/$/, "");
 
-// La auditoría puede tardar AUDIT_TIMEOUT (60 s por defecto) + margen.
-const TIMEOUT_POR_DEFECTO = parseInt(process.env.AUDIT_TIMEOUT || "60", 10) + 10_000;
+// AUDIT_TIMEOUT viene en SEGUNDOS (lo comparte con el coordinador Python).
+export const AUDIT_TIMEOUT_S = parseInt(process.env.AUDIT_TIMEOUT || "60", 10) || 60;
+
+// Cada llamada a la API interna espera AUDIT_TIMEOUT + 10 s de margen, en ms.
+// (Antes se sumaba 60 + 10_000 → ~10 s: mezclaba segundos con milisegundos.)
+const TIMEOUT_POR_DEFECTO = (AUDIT_TIMEOUT_S + 10) * 1000;
 
 export class ErrorAgentes extends Error {
   constructor(mensaje, codigo) {

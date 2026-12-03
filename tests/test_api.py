@@ -8,6 +8,7 @@ import pytest
 
 import agents.api
 from agents.api import _completo, _resumen, crear_app
+from core.scraper import DominioNoResuelto, SitioInalcanzable
 from db import mongo
 
 
@@ -15,6 +16,8 @@ from db import mongo
 def cliente(monkeypatch):
     app = crear_app()
     app.config["TESTING"] = True
+    # Por defecto el sitio "responde": cada prueba de errores sustituye el sondeo.
+    monkeypatch.setattr(agents.api, "sondear_url", lambda url: None)
     with app.test_client() as c:
         yield c, monkeypatch
 
@@ -77,6 +80,59 @@ def test_auditar_tematica_desconocida_es_400(cliente):
 
 
 # ----------------------------------------------------------------- GET listado
+
+def _preparar_sitio(monkeypatch, sondeo):
+    monkeypatch.setattr(agents.api, "validar_url", lambda url: url)
+    monkeypatch.setattr(mongo, "tematica_existe", lambda t: True)
+    encoladas = []
+    monkeypatch.setattr(mongo, "crear_auditoria", lambda u, t: encoladas.append(u) or "x")
+    monkeypatch.setattr(agents.api, "sondear_url", sondeo)
+    return encoladas
+
+
+def test_auditar_url_caida_es_502_y_no_encola(cliente):
+    c, monkeypatch = cliente
+
+    def caida(url):
+        raise SitioInalcanzable("El sitio no responde (URL caída).", 502, "url_caida")
+
+    encoladas = _preparar_sitio(monkeypatch, caida)
+    respuesta = c.post("/internal/auditar", json={"url": "https://caido.com", "tematica": "salud"})
+
+    assert respuesta.status_code == 502
+    cuerpo = respuesta.get_json()
+    assert cuerpo["code"] == 502 and cuerpo["tipo"] == "url_caida"
+    assert encoladas == []
+
+
+def test_auditar_tiempo_agotado_es_504(cliente):
+    c, monkeypatch = cliente
+
+    def lento(url):
+        raise SitioInalcanzable("El sitio no respondió en 8 s.", 504, "tiempo_agotado")
+
+    encoladas = _preparar_sitio(monkeypatch, lento)
+    respuesta = c.post("/internal/auditar", json={"url": "https://lento.com", "tematica": "salud"})
+
+    assert respuesta.status_code == 504
+    assert respuesta.get_json()["tipo"] == "tiempo_agotado"
+    assert encoladas == []
+
+
+def test_auditar_dominio_inexistente_es_502(cliente):
+    c, monkeypatch = cliente
+
+    def sin_dns(url):
+        raise DominioNoResuelto("No se pudo resolver el dominio 'noexiste.invalid'.")
+
+    monkeypatch.setattr(agents.api, "validar_url", sin_dns)
+    respuesta = c.post(
+        "/internal/auditar", json={"url": "https://noexiste.invalid", "tematica": "salud"}
+    )
+
+    assert respuesta.status_code == 502
+    assert respuesta.get_json()["tipo"] == "url_caida"
+
 
 def test_listar_auditorias_devuelve_resumen(cliente):
     c, monkeypatch = cliente

@@ -6,13 +6,24 @@
 ## Resumen
 
 Las **tres entregas** de la guía están completas y verificadas con el ecosistema
-dockerizado de 5 contenedores (más 2 de demo) y una prueba de humo de punta a punta.
+dockerizado de 5 contenedores (más 3 de demo) y una prueba de humo de punta a punta.
+
+### Cierre de brechas frente a la guía (02/12/2026)
+
+| Brecha | Solución | Evidencia |
+|---|---|---|
+| La ontología no modelaba **jerarquías por temática** | v3.0: subclases Salud/Educación de 6 clases, restricciones `allValuesFrom`/`someValuesFrom`, ramas disjuntas | `hermit.txt` (27 clases, 0 inconsistencias), `tests/test_ontology.py` |
+| Imagen XMPP `ejabberd:latest` (no reproducible) | Fijada a `ghcr.io/processone/ejabberd:26.09.1` | `compose-ps.txt` |
+| «URL caída / tiempo agotado» no daban error HTTP | Sondeo previo → 502 `url_caida` / 504 `tiempo_agotado`; modo `?esperar=true`; timeout del gateway corregido (mezclaba s y ms) | `smoke-e2e.txt` secciones 6-7 |
+| Sin evidencia de **timeout ACL** | `demo-lento` + `scripts/evidencia-timeouts.ps1` | `timeouts-acl.txt` |
+| Modelo JSON de `ReglasTematicas` | **Pendiente**: confirmar el modelo exacto con el equipo/profesor | — |
 
 ```
 NAME                              STATUS
 sem_web_advisor_agents            Up (healthy)
 sem_web_advisor_backend           Up (healthy)
 sem_web_advisor_demo_fallos       Up
+sem_web_advisor_demo_lento        Up
 sem_web_advisor_demo_ok           Up
 sem_web_advisor_frontend          Up (healthy)
 sem_web_advisor_mongo             Up (healthy)
@@ -25,7 +36,7 @@ sem_web_advisor_xmpp              Up (healthy)
 
 - [x] `docker compose up -d` levanta Mongo + XMPP sin errores.
 - [x] 3 JID activos (`coordinador@`, `semantico@`, `diseno@localhost`).
-- [x] `.owl` abre en Protégé y HermiT no reporta inconsistencias (v2.1).
+- [x] `.owl` abre en Protégé, HermiT no reporta inconsistencias y modela jerarquías por temática (v3.0).
 - [x] `ReglasTematicas` con 2 documentos según el esquema (salud y educación).
 - [x] Script de inicialización (`db/mongo-init.js` en `docker-entrypoint-initdb.d`).
 
@@ -44,15 +55,15 @@ sem_web_advisor_xmpp              Up (healthy)
 ### Entrega 3 — API Gateway, dashboard e integración total (25 %) ✅
 
 - [x] `docker compose up --build` levanta los 5 contenedores en la red `semnet`.
-- [x] Express valida URL/temática, gestiona errores (400/404/502/504) y devuelve JSON limpio.
+- [x] Express valida URL/temática, gestiona errores (400/404, 502 URL caída, 504 tiempo agotado) y devuelve JSON limpio.
 - [x] Angular: URL + temática, indicador de carga, gráfica de subíndices (Chart.js),
       semáforo verde/amarillo/rojo, entidades faltantes y recomendaciones con «¿por qué?».
 - [x] Historial que abre informes guardados sin volver a escanear.
-- [x] Demo en vivo: `demo-ok` (verde, índice 0.7) y `demo-fallos` (rojo, índice 7.17).
+- [x] Demo en vivo: `demo-ok` (verde, índice 0.7), `demo-fallos` (rojo, índice 7.17) y `demo-lento` (timeouts).
 
 ## Pruebas
 
-- `pytest` → **136 passed** (metadatos, css, difusa técnica y de diseño, puntuación,
+- `pytest` → **159 passed** (metadatos, css, difusa técnica y de diseño, puntuación,
   ontología, scraper, jsonld, contrato de la API interna).
 - `.\scripts\smoke.ps1` → **SMOKE COMPLETO: todo OK** (e2e por el nginx del frontend).
 - HermiT → **0 inconsistencias** (`docs/evidencia/hermit.txt`).
@@ -61,9 +72,10 @@ sem_web_advisor_xmpp              Up (healthy)
 
 | Archivo | Contenido |
 |---|---|
-| `hermit.txt` | Validación de la ontología v2.1 con el razonador |
-| `compose-ps.txt` | Los 7 contenedores del ecosistema completo |
+| `hermit.txt` | Validación de la ontología v3.0 con el razonador |
+| `compose-ps.txt` | Los 8 contenedores del ecosistema completo (5 + 3 de demo) |
 | `logs-acl.txt` | Coreografía FIPA-ACL: request → inform×2 → consolidación |
+| `timeouts-acl.txt` | Timeout ACL real: diseno no responde en 5 s → `partial`; inform tardío descartado |
 | `smoke-e2e.txt` | Prueba de humo de punta a punta (todas las comprobaciones OK) |
 | `auditorias-demo.json` | Informes JSON-LD consolidados de demo-ok y demo-fallos |
 | `entrega1.txt` | Evidencias de la Entrega 1 (arranque limpio) |

@@ -1,7 +1,7 @@
 == 1. Salud del ecosistema ==
   [OK]    health ok (mongo: True)
 == 2. Auditoría de la página CONFORME (demo-ok, salud) ==
-  [OK]    auditar devolvió id e5672798a31540e597514e571fdc96f5
+  [OK]    auditar devolvió id 52981554f9ba48f8a7c955674f01458c
   [OK]    estado final: done
   [OK]    el informe tiene result
   [OK]    el informe tiene la rama semantica
@@ -19,9 +19,16 @@
   [OK]    hallazgos: Etiquetas HTML sin cerrar, Imágenes sin texto alternativo, Campos de formulario sin etiqueta, Idioma del documento no declarado (lang), Falta la meta descripción, Falta la URL canónica, Entidades ontológicas requeridas ausentes en los metadatos, Diseño inadecuado para la temática (paleta o tipografía)
   [OK]    recomendaciones: 8
 == 4. Historial ==
-  [OK]    historial con 10 auditorías (sin re-escanear)
+  [OK]    historial con 2 auditorías (sin re-escanear)
 == 5. Gestión de errores ==
   [OK]    URL sin temática/inválida → 400 (obtuve 400)
   [OK]    auditoría inexistente → 404 (obtuve 404)
+== 6. URL caída y tiempo agotado (errores HTTP del API Gateway) ==
+  [OK]    dominio inexistente → 502 url_caida (obtuve 502 url_caida)
+          mensaje: URL caída: No se pudo resolver el dominio 'sitio-inexistente-semweb.invalid'.
+  [OK]    sitio que tarda 12 s → 504 tiempo_agotado (obtuve 504 tiempo_agotado)
+          mensaje: El sitio no respondió en 8 s (tiempo agotado).
+== 7. Modo síncrono (?esperar=true): una llamada devuelve el informe ==
+  [OK]    POST /auditar?esperar=true → 200 con informe (estado done, índice 0.7)
 
 SMOKE COMPLETO: todo OK

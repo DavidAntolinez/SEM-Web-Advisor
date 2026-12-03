@@ -1,8 +1,8 @@
 Validación de la ontología mantenimiento_web.owl
 ==============================================
-Ruta: C:\Users\Usuario\Documents\Politecnico\Web semantica\SEM-Web-Advisor\ontology\mantenimiento_web.owl
+Ruta: C:\Desarrollo\Propios\Universidad\SEM-Web-Advisor\ontology\mantenimiento_web.owl
 Inconsistencias detectadas: 0
-Clases declaradas: 15
-Clases tras inferencia: 15
+Clases declaradas: 27
+Clases tras inferencia: 27
 Individuos declarados: 44
 Individuos tras inferencia: 44

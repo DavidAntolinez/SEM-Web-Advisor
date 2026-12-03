@@ -2,7 +2,59 @@
 // Express valida y delega; cero lógica de negocio aquí.
 
 import { Router } from "express";
-import { ErrorAgentes, llamarAgentes } from "./agentes.js";
+import { AUDIT_TIMEOUT_S, ErrorAgentes, llamarAgentes } from "./agentes.js";
+
+const ESTADOS_FINALES = new Set(["done", "partial", "error"]);
+const INTERVALO_SONDEO_MS = 1000;
+// El coordinador espera AUDIT_TIMEOUT a los agentes; damos 15 s más para consolidar.
+const ESPERA_MAXIMA_MS = (AUDIT_TIMEOUT_S + 15) * 1000;
+
+const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+function quiereEsperar(peticion) {
+  const valor = String(peticion.query.esperar ?? "").toLowerCase();
+  return ["1", "true", "si", "sí", "yes"].includes(valor);
+}
+
+/**
+ * Espera a que los agentes terminen la auditoría `id` y traduce el resultado a HTTP:
+ *  - done / partial → 200 con el informe completo (partial trae `error` de la rama caída).
+ *  - error          → 502: los agentes no pudieron auditar el sitio (p. ej. se cayó a mitad).
+ *  - sin terminar   → 504: tiempo agotado; el informe seguirá en GET /api/auditorias/:id.
+ */
+async function esperarInforme(id) {
+  const limite = Date.now() + ESPERA_MAXIMA_MS;
+  while (Date.now() < limite) {
+    const { estado, cuerpo } = await llamarAgentes(
+      `/internal/auditorias/${encodeURIComponent(id)}`,
+      {},
+      10_000
+    );
+    if (estado !== 200) return { estado, cuerpo };
+    if (cuerpo.status === "error") {
+      return {
+        estado: 502,
+        cuerpo: {
+          error: `Los agentes no pudieron auditar el sitio: ${cuerpo.error || "error desconocido"}`,
+          code: 502,
+          tipo: "url_caida",
+          id,
+        },
+      };
+    }
+    if (ESTADOS_FINALES.has(cuerpo.status)) return { estado: 200, cuerpo };
+    await pausa(INTERVALO_SONDEO_MS);
+  }
+  return {
+    estado: 504,
+    cuerpo: {
+      error: `La auditoría no terminó en ${ESPERA_MAXIMA_MS / 1000} s (tiempo agotado). Consulta su estado más tarde.`,
+      code: 504,
+      tipo: "tiempo_agotado",
+      id,
+    },
+  };
+}
 
 export function crearRutas() {
   const rutas = Router();
@@ -10,7 +62,12 @@ export function crearRutas() {
   const error = (respuesta, mensaje, codigo) =>
     respuesta.status(codigo).json({ error: mensaje, code: codigo });
 
-  /** POST /api/auditar → delega al AgenteGateway (202 {id, status}). */
+  /**
+   * POST /api/auditar → delega al AgenteGateway.
+   *   202 {id, status}            por defecto (el dashboard sondea el estado).
+   *   200 {informe}               con ?esperar=true, cuando los agentes terminan.
+   *   400 URL o temática inválida · 502 URL caída · 504 tiempo agotado.
+   */
   rutas.post("/auditar", async (peticion, respuesta, siguiente) => {
     const { url, tematica } = peticion.body || {};
 
@@ -35,7 +92,13 @@ export function crearRutas() {
         method: "POST",
         body: JSON.stringify({ url: url.trim(), tematica: tematica.trim() }),
       });
-      return respuesta.status(estado).json(cuerpo);
+      // 400/502/504 del AgenteGateway (URL inválida, caída o lenta) se reenvían tal cual.
+      if (estado !== 202 || !quiereEsperar(peticion)) {
+        return respuesta.status(estado).json(cuerpo);
+      }
+      // Modo síncrono (?esperar=true): una sola llamada de Postman devuelve el informe.
+      const final = await esperarInforme(cuerpo.id);
+      return respuesta.status(final.estado).json(final.cuerpo);
     } catch (exc) {
       if (exc instanceof ErrorAgentes) return error(respuesta, exc.message, exc.codigo);
       return siguiente(exc);
