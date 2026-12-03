@@ -1,0 +1,536 @@
+{
+  "info": {
+    "name": "SEM-Web-Advisor · Sustentación",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Peticiones de la defensa, en el orden del guion (docs/GUION_SUSTENTACION.md). Requiere: docker compose --profile demo up -d --build"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Salud y temáticas",
+      "item": [
+        {
+          "name": "Health (gateway + agentes + Mongo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/health",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"mongo ok\", () => pm.expect(pm.response.json().mongo).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Temáticas (ReglasTematicas)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/tematicas",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "tematicas"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Auditorías (Entrega 2 y 3)",
+      "item": [
+        {
+          "name": "Auditar demo-ok (síncrono) → verde",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar?esperar=true",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ],
+              "query": [
+                {
+                  "key": "esperar",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Página conforme: JSON-LD MedicalOrganization + Physician, Roboto, paleta azul. Devuelve el informe consolidado completo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://demo-ok\",\n  \"tematica\": \"salud\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"semáforo verde\", () => pm.expect(pm.response.json().indice.semaforo).to.eql(\"verde\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auditar demo-fallos (síncrono) → rojo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar?esperar=true",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ],
+              "query": [
+                {
+                  "key": "esperar",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Página con fallos intencionales: sin metadatos, fuentes Comic Neue/Papyrus/Impacto, colores neón, imágenes sin alt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://demo-fallos\",\n  \"tematica\": \"salud\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"semáforo rojo\", () => pm.expect(pm.response.json().indice.semaforo).to.eql(\"rojo\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auditar (asíncrono) → 202 + id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ]
+            },
+            "description": "Modo normal del dashboard: encola y devuelve el id; guarda {{id}} para la siguiente petición.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://demo-ok\",\n  \"tematica\": \"educacion\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set(\"id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar auditoría por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/auditorias/{{id}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditorias",
+                "{{id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historial (sin re-escanear)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/auditorias?limit=10",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditorias"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Gestión de errores HTTP",
+      "item": [
+        {
+          "name": "URL inválida → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"no-es-una-url\",\n  \"tematica\": \"salud\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Temática inexistente → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://demo-ok\",\n  \"tematica\": \"deportes\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "URL caída (dominio inexistente) → 502",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://sitio-que-no-existe.invalid\",\n  \"tematica\": \"salud\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 502\", () => pm.response.to.have.status(502));",
+                  "pm.test(\"tipo url_caida\", () => pm.expect(pm.response.json().tipo).to.eql(\"url_caida\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "URL caída (puerto cerrado) → 502",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://demo-ok:81\",\n  \"tematica\": \"salud\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 502\", () => pm.response.to.have.status(502));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tiempo agotado → 504",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/auditar",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditar"
+              ]
+            },
+            "description": "demo-lento tarda 12 s y el sondeo previo espera 8 s.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://demo-lento/?espera=12\",\n  \"tematica\": \"salud\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 504\", () => pm.response.to.have.status(504));",
+                  "pm.test(\"tipo tiempo_agotado\", () => pm.expect(pm.response.json().tipo).to.eql(\"tiempo_agotado\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auditoría inexistente → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/auditorias/noexiste",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "auditorias",
+                "noexiste"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

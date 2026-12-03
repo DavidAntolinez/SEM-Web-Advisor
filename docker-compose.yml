@@ -120,6 +120,8 @@ services:
     image: nginx:alpine
     container_name: sem_web_advisor_demo_ok
     profiles: ["demo"]
+    # Igual que el resto: vuelve solo tras reiniciar el PC o Docker Desktop.
+    restart: unless-stopped
     volumes:
       - ./demo/sitio-ok:/usr/share/nginx/html:ro
     networks:
@@ -129,6 +131,8 @@ services:
     image: nginx:alpine
     container_name: sem_web_advisor_demo_fallos
     profiles: ["demo"]
+    # Igual que el resto: vuelve solo tras reiniciar el PC o Docker Desktop.
+    restart: unless-stopped
     volumes:
       - ./demo/sitio-fallos:/usr/share/nginx/html:ro
     networks:
@@ -141,6 +145,8 @@ services:
     image: python:3.13-slim
     container_name: sem_web_advisor_demo_lento
     profiles: ["demo"]
+    # Igual que el resto: vuelve solo tras reiniciar el PC o Docker Desktop.
+    restart: unless-stopped
     command: ["python", "-u", "/srv/servidor.py"]
     environment:
       - DEMO_LENTO_ESPERA=${DEMO_LENTO_ESPERA:-8}

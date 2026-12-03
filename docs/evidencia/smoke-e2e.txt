@@ -1,7 +1,7 @@
 == 1. Salud del ecosistema ==
   [OK]    health ok (mongo: True)
 == 2. Auditoría de la página CONFORME (demo-ok, salud) ==
-  [OK]    auditar devolvió id 52981554f9ba48f8a7c955674f01458c
+  [OK]    auditar devolvió id ed424275289f41c1b0575901594319c0
   [OK]    estado final: done
   [OK]    el informe tiene result
   [OK]    el informe tiene la rama semantica
@@ -19,7 +19,7 @@
   [OK]    hallazgos: Etiquetas HTML sin cerrar, Imágenes sin texto alternativo, Campos de formulario sin etiqueta, Idioma del documento no declarado (lang), Falta la meta descripción, Falta la URL canónica, Entidades ontológicas requeridas ausentes en los metadatos, Diseño inadecuado para la temática (paleta o tipografía)
   [OK]    recomendaciones: 8
 == 4. Historial ==
-  [OK]    historial con 2 auditorías (sin re-escanear)
+  [OK]    historial con 10 auditorías (sin re-escanear)
 == 5. Gestión de errores ==
   [OK]    URL sin temática/inválida → 400 (obtuve 400)
   [OK]    auditoría inexistente → 404 (obtuve 404)

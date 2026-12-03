@@ -212,6 +212,7 @@ Arquitectura y contratos: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
 Estado actual: [`docs/ESTADO.md`](docs/ESTADO.md) ·
 Trazabilidad con la guía: [`docs/matriz_trazabilidad.md`](docs/matriz_trazabilidad.md) ·
 Manual de usuario: [`docs/manual_usuario.md`](docs/manual_usuario.md) ·
+Guion de sustentación: [`docs/GUION_SUSTENTACION.md`](docs/GUION_SUSTENTACION.md) (+ colección Postman en `docs/postman/`) ·
 Capturas de la interfaz: [`docs/capturas/`](docs/capturas/) ·
 Evidencias: [`docs/evidencia/`](docs/evidencia/).
 
