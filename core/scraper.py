@@ -12,7 +12,7 @@ import ipaddress
 import re
 import socket
 import time
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -48,6 +48,8 @@ TIPOS_SIN_ETIQUETA = {"hidden", "submit", "button", "reset", "image"}
 TIMEOUT_SONDEO_POR_DEFECTO = 8.0
 # Estados con los que un WAF/bot-protection rechaza al cliente automatizado.
 ESTADOS_BLOQUEO = frozenset({401, 403, 429})
+# Tope de redirecciones que se siguen validando una a una (protección SSRF).
+MAX_REDIRECCIONES = 5
 
 
 class SitioInalcanzable(RuntimeError):
@@ -71,6 +73,14 @@ class SitioBloqueado(SitioInalcanzable):
 
 class DominioNoResuelto(ValueError):
     """El dominio no existe en DNS (se trata como «URL caída», no como URL mal escrita)."""
+
+
+class RedireccionNoPermitida(ValueError):
+    """Una redirección apunta a una URL local/privada o que no es http(s)."""
+
+
+class DemasiadasRedirecciones(RuntimeError):
+    """La cadena de redirecciones supera ``MAX_REDIRECCIONES``."""
 
 
 def validar_url(url: str) -> str:
@@ -100,6 +110,76 @@ def validar_url(url: str) -> str:
             raise ValueError("No se permite auditar direcciones IP privadas o locales.")
 
     return url
+
+
+def _es_redireccion(respuesta) -> bool:
+    """¿La respuesta es un 3xx con ``Location``?"""
+    estado = getattr(respuesta, "status_code", 0)
+    cabeceras = getattr(respuesta, "headers", {}) or {}
+    return estado in {301, 302, 303, 307, 308} and bool(cabeceras.get("location"))
+
+
+def _seguir_redirecciones(url: str, pedir):
+    """Sigue una cadena de redirecciones validando cada destino.
+
+    ``pedir`` recibe una URL y devuelve una respuesta **sin** seguir
+    redirecciones. Cada ``Location`` pasa por :func:`validar_url`, de modo que
+    una URL pública no puede redirigir a ``127.0.0.1`` ni a una IP privada.
+    Devuelve ``(respuesta_final, número_de_redirecciones)``.
+    """
+    actual = url
+    redirecciones = 0
+    while True:
+        respuesta = pedir(actual)
+        if not _es_redireccion(respuesta):
+            return respuesta, redirecciones
+
+        if redirecciones >= MAX_REDIRECCIONES:
+            _cerrar(respuesta)
+            raise DemasiadasRedirecciones(
+                f"El sitio encadenó más de {MAX_REDIRECCIONES} redirecciones; "
+                "se detuvo por seguridad."
+            )
+
+        destino = urljoin(actual, respuesta.headers.get("location", ""))
+        try:
+            actual = validar_url(destino)
+        except ValueError as exc:
+            _cerrar(respuesta)
+            raise RedireccionNoPermitida(str(exc)) from exc
+        _cerrar(respuesta)
+        redirecciones += 1
+
+
+def pedir_con_redirecciones(
+    url: str,
+    timeout: float | None = None,
+    verificar: bool | None = None,
+):
+    """GET que valida **cada salto** de una redirección antes de seguirlo.
+
+    ``requests`` con ``allow_redirects=True`` resolvería y visitaría el destino
+    sin volver a pasar por :func:`validar_url`, lo que permitiría saltarse el
+    bloqueo SSRF con una URL pública que redirija a ``127.0.0.1`` o a una IP
+    privada. Aquí se piden las redirecciones a mano y se valida el ``Location``.
+
+    Devuelve ``(respuesta, número_de_redirecciones)``.
+    """
+    if timeout is None:
+        timeout = float(os.getenv("SCRAPER_TIMEOUT", TIMEOUT_POR_DEFECTO))
+    if verificar is None:
+        verificar = verificar_ssl()
+
+    def pedir(actual: str):
+        return requests.get(
+            actual,
+            timeout=timeout,
+            headers={"User-Agent": USER_AGENT},
+            allow_redirects=False,
+            verify=verificar,
+        )
+
+    return _seguir_redirecciones(url, pedir)
 
 
 def _contar_errores_sintaxis(html: str) -> int:
@@ -262,20 +342,30 @@ def _parece_error_ssl(exc: Exception) -> bool:
 
 
 def _pedir_requests(
-    url: str, perfil: str, timeout: float, stream: bool, verificar: bool
+    url: str,
+    perfil: str,
+    timeout: float,
+    stream: bool,
+    verificar: bool,
+    permitir_redirecciones: bool = True,
 ):
     return requests.get(
         url,
         headers=_cabeceras(perfil),
         timeout=timeout,
-        allow_redirects=True,
+        allow_redirects=permitir_redirecciones,
         verify=verificar,
         stream=stream,
     )
 
 
 def _pedir_curl_cffi(
-    url: str, impersonar: str, timeout: float, stream: bool, verificar: bool
+    url: str,
+    impersonar: str,
+    timeout: float,
+    stream: bool,
+    verificar: bool,
+    permitir_redirecciones: bool = True,
 ):
     if cffi_requests is None:
         raise RuntimeError("curl_cffi no está instalado.")
@@ -283,7 +373,7 @@ def _pedir_curl_cffi(
         url,
         headers=_cabeceras_impersonadas(),
         timeout=timeout,
-        allow_redirects=True,
+        allow_redirects=permitir_redirecciones,
         verify=verificar,
         stream=stream,
         impersonate=impersonar,
@@ -297,10 +387,15 @@ def _peticion(
     timeout: float,
     stream: bool,
     verificar: bool,
+    permitir_redirecciones: bool = True,
 ):
     if via == "curl_cffi":
-        return _pedir_curl_cffi(url, perfil, timeout, stream, verificar)
-    return _pedir_requests(url, perfil, timeout, stream, verificar)
+        return _pedir_curl_cffi(
+            url, perfil, timeout, stream, verificar, permitir_redirecciones
+        )
+    return _pedir_requests(
+        url, perfil, timeout, stream, verificar, permitir_redirecciones
+    )
 
 
 def _parece_timeout(exc: Exception) -> bool:
@@ -327,16 +422,18 @@ def _presupuesto_intento(timeout: float, limite: float, indice: int):
 def _obtener_respuesta(url: str, timeout: float, stream: bool):
     """Descarga con varios perfiles, reintentando si el sitio bloquea.
 
-    Devuelve ``(respuesta, ssl_invalido, ssl_verificado)`` con la primera
-    respuesta que no sea 401/403/429. Si todos los perfiles son bloqueados,
-    lanza ``SitioBloqueado``; si todos fallan por red, propaga el último error
-    (timeout/conexión) para que el llamador lo traduzca a 504/502.
+    Devuelve ``(respuesta, ssl_invalido, ssl_verificado, redirecciones)`` con
+    la primera respuesta que no sea 401/403/429. Si todos los perfiles son
+    bloqueados, lanza ``SitioBloqueado``; si todos fallan por red, propaga el
+    último error (timeout/conexión) para que el llamador lo traduzca a 504/502.
+    Cada salto de redirección se valida con :func:`validar_url`.
     """
     verificar_inicial = verificar_ssl()
     ssl_invalido = False
     ultimo_bloqueo: int | None = None
     ultimo_retry_after: str | None = None
     ultimo_error: Exception | None = None
+    redirecciones_usadas = 0
     limite = time.monotonic() + timeout
 
     impersonaciones = _impersonaciones() if cffi_requests is not None else ()
@@ -353,9 +450,22 @@ def _obtener_respuesta(url: str, timeout: float, stream: bool):
         timeout_intento = _presupuesto_intento(timeout, limite, indice)
 
         try:
-            respuesta = _peticion(
-                via, perfil, url, timeout_intento, stream, verificar_inicial
+            respuesta, redirecciones_usadas = _seguir_redirecciones(
+                url,
+                lambda actual: _peticion(
+                    via,
+                    perfil,
+                    actual,
+                    timeout_intento,
+                    stream,
+                    verificar_inicial,
+                    permitir_redirecciones=False,
+                ),
             )
+        except (RedireccionNoPermitida, DemasiadasRedirecciones):
+            # Un destino local/privado o una cadena excesiva no se reintentan
+            # con otro perfil: es una decisión de seguridad, no un fallo de red.
+            raise
         except Exception as exc:
             if _parece_error_ssl(exc):
                 if not _permitir_fallback_ssl():
@@ -367,9 +477,20 @@ def _obtener_respuesta(url: str, timeout: float, stream: bool):
                     ) from exc
                 ssl_invalido = True
                 try:
-                    respuesta = _peticion(
-                        via, perfil, url, timeout_intento, stream, False
+                    respuesta, redirecciones_usadas = _seguir_redirecciones(
+                        url,
+                        lambda actual: _peticion(
+                            via,
+                            perfil,
+                            actual,
+                            timeout_intento,
+                            stream,
+                            False,
+                            permitir_redirecciones=False,
+                        ),
                     )
+                except (RedireccionNoPermitida, DemasiadasRedirecciones):
+                    raise
                 except Exception as exc2:
                     ultimo_error = (
                         requests.Timeout(str(exc2))
@@ -404,7 +525,12 @@ def _obtener_respuesta(url: str, timeout: float, stream: bool):
             _cerrar(respuesta)
             continue
 
-        return respuesta, ssl_invalido, (verificar_inicial and not ssl_invalido)
+        return (
+            respuesta,
+            ssl_invalido,
+            (verificar_inicial and not ssl_invalido),
+            redirecciones_usadas,
+        )
 
     if ultimo_bloqueo is not None:
         if ultimo_bloqueo == 429:
@@ -449,7 +575,7 @@ def descargar_html(url: str, timeout: float | None = None) -> dict:
 
     inicio = time.perf_counter()
     try:
-        respuesta, ssl_invalido, ssl_verificado = _obtener_respuesta(
+        respuesta, ssl_invalido, ssl_verificado, redirecciones = _obtener_respuesta(
             url, timeout, stream=False
         )
     except requests.Timeout as exc:
@@ -477,7 +603,7 @@ def descargar_html(url: str, timeout: float | None = None) -> dict:
         "tiempo_carga": round(min(time.perf_counter() - inicio, 10.0), 2),
         "http_status": status,
         "tamano_html": len(html),
-        "redirecciones": len(getattr(respuesta, "history", []) or []),
+        "redirecciones": redirecciones,
         "ssl_invalido": ssl_invalido,
         "ssl_verificado": ssl_verificado,
     }
@@ -498,7 +624,7 @@ def sondear_url(url: str, timeout: float | None = None) -> None:
         timeout = float(os.getenv("SONDEO_TIMEOUT", TIMEOUT_SONDEO_POR_DEFECTO))
 
     try:
-        respuesta, _ssl_invalido, _ssl_verificado = _obtener_respuesta(
+        respuesta, _ssl_invalido, _ssl_verificado, _redirecciones = _obtener_respuesta(
             url, timeout, stream=True
         )
     except requests.Timeout as exc:
@@ -511,6 +637,8 @@ def sondear_url(url: str, timeout: float | None = None) -> None:
             502,
             "url_caida",
         ) from exc
+    except (RedireccionNoPermitida, DemasiadasRedirecciones) as exc:
+        raise SitioInalcanzable(str(exc), 400, "redireccion_invalida") from exc
     except RuntimeError as exc:
         # SitioBloqueado se propaga con su código/tipo; los fallos de SSL
         # (reintento desactivado) o de curl_cffi se traducen a URL caída.

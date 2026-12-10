@@ -145,7 +145,8 @@ def test_estado_desde_puntuacion():
 def test_entidades_presentes_y_faltantes():
     resultado = entidades_faltantes("Salud", ["schema:MedicalOrganization"])
     assert any("MedicalOrganization" in e["tipo"] for e in resultado["presentes"])
-    assert all(e["obligatoria"] for e in resultado["faltantes"]) or True
+    assert len(resultado["faltantes"]) == 1
+    assert resultado["faltantes"][0]["tipo"] == "schema:Physician"
 
 
 def test_id_tematica_mapea_los_ids_de_reglas_tematicas():

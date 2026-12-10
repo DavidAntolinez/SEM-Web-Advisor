@@ -5,8 +5,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 # Primero solo las dependencias para aprovechar la caché de Docker.
-COPY package.json ./
-RUN npm install --omit=dev && npm cache clean --force
+# npm ci usa el package-lock.json: builds reproducibles.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src/ src/
 

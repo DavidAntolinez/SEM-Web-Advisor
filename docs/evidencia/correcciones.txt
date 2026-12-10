@@ -1,0 +1,71 @@
+Revisión final y correcciones — 09 y 10/12/2026
+=================================================
+
+1. Pruebas unitarias
+--------------------
+$ .\.venv\Scripts\python.exe -m pytest -q
+172 passed, 172 tests collected
+
+Pruebas añadidas por esta revisión (además de las 167 del trabajo integrado):
+- tests/test_scraper.py::test_redireccion_a_ip_privada_se_bloquea
+- tests/test_scraper.py::test_redireccion_a_dominio_publico_se_sigue
+- tests/test_scraper.py::test_demasiadas_redirecciones_se_detienen
+- tests/test_coordinador.py::test_si_fallan_las_dos_ramas_no_se_guarda_informe
+- tests/test_coordinador.py::test_una_rama_ok_guarda_informe_parcial
+
+2. Build del frontend
+---------------------
+$ cd frontend; npm run build
+Application bundle generation complete. [21.5 s]
+Output location: frontend/dist/frontend
+
+3. Ontología (HermiT, v3.0)
+---------------------------
+$ .\.venv\Scripts\python.exe ontology\validar_owl.py
+Inconsistencias detectadas: 0
+Clases declaradas: 27
+Clases tras inferencia: 27
+Individuos declarados: 44
+Individuos tras inferencia: 44
+
+4. Docker Compose (integrado con el trabajo del remoto)
+-------------------------------------------------------
+$ docker compose --profile demo up -d --build
+Contenedores: mongo 7, ejabberd 26.09.1, agents, backend, frontend
++ demo-ok, demo-fallos y demo-lento (perfil demo).
+
+JID registrados: coordinador, diseno, semantico.
+ReglasTematicas: 2 documentos.
+
+5. Smoke e2e (nginx → Express → agentes → XMPP → Mongo)
+--------------------------------------------------------
+$ .\scripts\smoke.ps1
+Secciones: salud, demo-ok, demo-fallos, historial, auditoría fallida sin
+índice inventado, 400/404, URL caída/tiempo agotado y modo síncrono
+(?esperar=true). Ver smoke-e2e.txt.
+
+6. Correcciones aplicadas en esta revisión
+-----------------------------------------
+- agents/coordinador.py: consolidar() no inventa un índice 10/10 si fallan las
+  dos ramas; la auditoría queda en error y sin informe consolidado. Se integra
+  con los tipos de error del remoto (error_tipo en Mongo).
+- frontend dashboard: el índice solo se pinta en done/partial (no en error).
+- core/scraper.py: _seguir_redirecciones() revalida cada salto (Location) contra
+  el bloqueo SSRF, compatible con la descarga tolerante a WAF (curl_cffi) del
+  remoto; core/css.py lo aplica también a las hojas externas.
+- agents/launcher.py: semántico y diseño arrancan antes que el coordinador.
+- docker-compose.yml: DEMO_ALLOW_LOCALHOST configurable, BACKEND_PORT para el
+  puerto público y DEMO_HOSTS con demo-lento.
+- gateway/: package-lock.json + npm ci para builds reproducibles.
+- docs/: matriz (44 individuos, 27 clases), PLAN (nota sobre ejabberd) y
+  README/manual/estado alineados con los 172 tests.
+
+7. Integración con el remoto (10/12/2026)
+----------------------------------------
+El push inicial fue rechazado porque origin/main avanzó (descarga tolerante a
+WAF con curl_cffi, sondeo previo con 502/504, ?esperar=true, demo-lento,
+ontología v3.0 con 27 clases y más pruebas). Se hizo rebase integrando ambas
+líneas de trabajo sin perder ninguna de las dos.
+
+Nota: curl_cffi (requirements.txt del remoto) se instaló en el entorno local
+para poder ejecutar la suite completa.

@@ -39,8 +39,9 @@ docker compose --profile demo up -d   # + 3 páginas de demo para la defensa
 
 Abre <http://localhost:8080>, escribe una URL, elige la temática y pulsa **Auditar**.
 
-Puertos: **8080** (UI), 3000 (API, opcional), 5222/5280 (XMPP), 27017 (Mongo). La API
-interna de agentes (`:8000`) solo vive en la red interna `semnet`.
+Puertos: **8080** (UI), 3000 (API, opcional; configurable con `BACKEND_PORT`), 5222/5280
+(XMPP), 27017 (Mongo). La API interna de agentes (`:8000`) solo vive en la red interna
+`semnet`.
 
 ### Defensa en vivo (criterio 5 de la Entrega 3)
 
@@ -52,8 +53,10 @@ Con el perfil `demo` activo, audita desde la interfaz:
 - `http://demo-lento/?espera=12` → **504** «tiempo agotado» (el sitio tarda más que el sondeo previo).
 - `https://sitio-que-no-existe.invalid` → **502** «URL caída».
 
-Estos hosts están en la lista blanca `DEMO_HOSTS` (variable `DEMO_ALLOW_LOCALHOST=1` del
-servicio `agents`, activada en el compose **solo** para los contenedores de demo).
+Estos hosts están en la lista blanca `DEMO_HOSTS`. El servicio `agents` permite auditar
+solo esos hosts (`DEMO_ALLOW_LOCALHOST=1`, activado por defecto para que la demo funcione);
+`localhost` y las IPs privadas siguen bloqueados. Puedes endurecerlo con
+`DEMO_ALLOW_LOCALHOST=0` en `.env`.
 
 ## Verificación
 
@@ -61,7 +64,7 @@ servicio `agents`, activada en el compose **solo** para los contenedores de demo
 docker compose ps                                   # 5 contenedores healthy
 docker compose exec xmpp ejabberdctl registered_users localhost   # 3 JID
 docker compose exec mongo mongosh --quiet sem_web_advisor --eval "db.ReglasTematicas.countDocuments()"  # 2
-pytest                                              # 159 tests (núcleo Python)
+pytest                                              # 172 tests (núcleo Python)
 .\scripts\smoke.ps1                                 # smoke e2e de punta a punta (o scripts/smoke.sh)
 .\scripts\evidencia-timeouts.ps1                    # timeout ACL real del AgenteDiseno → partial
 ```
@@ -137,7 +140,7 @@ gateway/                         API Gateway Express (valida y delega, sin tocar
 frontend/                        Angular 20 (formulario, dashboard con Chart.js, historial) + nginx
 demo/                            sitio-ok, sitio-fallos y sitio-lento (timeouts) para la defensa (perfil demo)
 db/                              mongo.py (Auditorias) y mongo-init.js (seed ReglasTematicas)
-tests/                           159 pruebas (unitarias + contrato de la API interna)
+tests/                           172 pruebas (unitarias + contrato de la API interna)
 scripts/                         smoke.ps1 / smoke.sh (e2e) y evidencia-timeouts.ps1 (timeout ACL)
 docs/                            plan, estado, manual, matriz de trazabilidad y evidencias
 ```
@@ -242,4 +245,5 @@ Evidencias: [`docs/evidencia/`](docs/evidencia/).
 
 Se audita **una sola URL** (HTML inicial, sin JavaScript ni seguimiento de enlaces; una
 auditoría a la vez, sin autenticación, URLs privadas bloqueadas salvo la lista blanca de
-la demo). Las hojas de estilo se descargan solo del mismo origen (máx. 20 hojas / 1 MB).
+la demo). Cada salto de redirección se revalida contra el bloqueo SSRF. Las hojas de
+estilo se descargan solo del mismo origen (máx. 20 hojas / 1 MB).

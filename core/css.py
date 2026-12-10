@@ -24,7 +24,7 @@ import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse
 
-from core.scraper import TIMEOUT_POR_DEFECTO, USER_AGENT, verificar_ssl
+from core.scraper import TIMEOUT_POR_DEFECTO, pedir_con_redirecciones, verificar_ssl
 
 # Silenciar los avisos de cssutils (CSS moderno genera muchos warnings).
 cssutils.log.setLevel(logging.CRITICAL)
@@ -279,15 +279,16 @@ def descargar_hojas(soup: BeautifulSoup, url: str, timeout: float | None = None)
         if len(hojas) >= MAX_HOJAS:
             break
         try:
-            respuesta = requests.get(
+            # Igual que la página: cada redirección de la hoja se valida para
+            # que una hoja del mismo origen no pueda saltarse el bloqueo SSRF.
+            respuesta, _ = pedir_con_redirecciones(
                 absoluta,
-                timeout=timeout or TIMEOUT_POR_DEFECTO,
-                headers={"User-Agent": USER_AGENT},
-                verify=verificar_ssl(),
+                timeout or TIMEOUT_POR_DEFECTO,
+                verificar_ssl(),
             )
             respuesta.raise_for_status()
             hojas.append(respuesta.text[:MAX_BYTES_CSS])
-        except requests.RequestException:
+        except (requests.RequestException, ValueError, RuntimeError):
             continue
     return hojas
 

@@ -4,6 +4,10 @@ Evidencia de las Entregas 2 y 3
 Verificación ejecutada el 02/12/2026 sobre el ecosistema dockerizado completo
 (docker compose --profile demo up -d --build).
 
+Nota de la revisión del 09/12/2026 (actualizada el 10/12 tras integrar el trabajo
+del remoto): el conteo de pruebas subió a 172 passed y el smoke incluye la
+auditoría fallida sin índice inventado. Ver correcciones.txt.
+
 1. Contenedores
 ---------------
 NAME                          IMAGE                                                                     STATUS

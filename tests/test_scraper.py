@@ -270,7 +270,7 @@ def test_curl_cffi_se_usa_cuando_los_perfiles_http_son_bloqueados(monkeypatch):
     monkeypatch.setattr(
         scraper,
         "_pedir_curl_cffi",
-        lambda url, perfil, timeout, stream, verificar: (
+        lambda url, perfil, timeout, stream, verificar, permitir_redirecciones=True: (
             perfiles.append(perfil) or _RespuestaFlexible(200)
         ),
     )
@@ -339,3 +339,58 @@ def test_sondeo_con_todos_los_perfiles_bloqueados_es_403(monkeypatch):
 
     assert info.value.codigo == 403
     assert info.value.tipo == "acceso_bloqueado"
+
+
+# ------------------------------------- protección SSRF en las redirecciones --
+
+def test_redireccion_a_ip_privada_se_bloquea(monkeypatch):
+    def validar(url):
+        if "127.0.0.1" in url:
+            raise ValueError("No se permite auditar direcciones IP privadas o locales.")
+        return url
+
+    monkeypatch.setattr(scraper, "validar_url", validar)
+    monkeypatch.setattr(
+        scraper.requests,
+        "get",
+        lambda *a, **k: _RespuestaFlexible(
+            302, headers={"location": "http://127.0.0.1:8000/internal/health"}
+        ),
+    )
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    with pytest.raises(ValueError, match="privadas"):
+        scraper.descargar_html("https://ejemplo.com", timeout=5)
+
+
+def test_redireccion_a_dominio_publico_se_sigue(monkeypatch):
+    def falso_get(url, **kwargs):
+        if url == "https://ejemplo.com":
+            return _RespuestaFlexible(
+                301, headers={"location": "https://destino.com/final"}
+            )
+        return _RespuestaFlexible(200)
+
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(scraper.requests, "get", falso_get)
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    descarga = scraper.descargar_html("https://ejemplo.com", timeout=5)
+
+    assert descarga["http_status"] == 200
+    assert descarga["redirecciones"] == 1
+
+
+def test_demasiadas_redirecciones_se_detienen(monkeypatch):
+    monkeypatch.setattr(scraper, "validar_url", lambda url: url)
+    monkeypatch.setattr(
+        scraper.requests,
+        "get",
+        lambda *a, **k: _RespuestaFlexible(
+            302, headers={"location": "https://ejemplo.com/otra"}
+        ),
+    )
+    monkeypatch.setenv("SCRAPER_IMPERSONATE", "0")
+
+    with pytest.raises(RuntimeError, match="redirecciones"):
+        scraper.descargar_html("https://ejemplo.com", timeout=5)

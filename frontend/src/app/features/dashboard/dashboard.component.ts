@@ -37,8 +37,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // @if solo lo crea al haber informe): el efecto se reejecuta entonces.
     effect(() => {
       const elemento = this.lienzo();
-      if (elemento && this.informe?.indice) {
-        this.crearGrafica(elemento.nativeElement, this.informe);
+      if (elemento && this.indiceVisible) {
+        this.crearGrafica(elemento.nativeElement, this.informe!);
       }
     });
   }
@@ -82,7 +82,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private pintarGrafica(informe: Informe): void {
     const elemento = this.lienzo()?.nativeElement;
-    if (elemento && informe.indice) {
+    if (elemento && this.indiceVisible) {
       this.crearGrafica(elemento, informe);
     }
   }
@@ -134,6 +134,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.errorCarga = fallo?.error?.error ?? 'No se pudo reintentar la auditoría.';
       },
     });
+  }
+
+  // Una auditoría con status "error" no tiene informe consolidado; si es un
+  // documento antiguo que sí lo guardó, no se pinta el índice inventado.
+  get indiceVisible(): Informe['indice'] | null {
+    if (this.informe?.status === 'error') {
+      return null;
+    }
+    return this.informe?.indice ?? null;
   }
 
   get clasesSemaforo(): Record<Semaforo, boolean> {

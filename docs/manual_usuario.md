@@ -74,3 +74,4 @@ curl http://localhost:8080/api/tematicas
 | La auditoría no avanza de «En cola» | Comprueba los JID en ejabberd y los logs de `agents` |
 | Página muy lenta da timeout | Sube `SCRAPER_TIMEOUT`/`AUDIT_TIMEOUT` en `.env` |
 | Quiero auditar una URL de mi PC | Solo con la lista blanca `DEMO_HOSTS` (bloqueo SSRF activo) |
+| El puerto 3000 está ocupado | Cambia `BACKEND_PORT` en `.env` (por ejemplo `3100`) y reinicia el compose |

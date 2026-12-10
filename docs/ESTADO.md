@@ -1,7 +1,7 @@
 # Estado del proyecto — Guía de entregas 2026 completa
 
 ## Fecha
-02/12/2026
+10/12/2026
 
 ## Resumen
 
@@ -63,8 +63,8 @@ sem_web_advisor_xmpp              Up (healthy)
 
 ## Pruebas
 
-- `pytest` → **159 passed** (metadatos, css, difusa técnica y de diseño, puntuación,
-  ontología, scraper, jsonld, contrato de la API interna).
+- `pytest` → **172 passed** (metadatos, css, difusa técnica y de diseño, puntuación,
+  ontología, scraper, jsonld, contrato de la API interna y consolidación del coordinador).
 - `.\scripts\smoke.ps1` → **SMOKE COMPLETO: todo OK** (e2e por el nginx del frontend).
 - HermiT → **0 inconsistencias** (`docs/evidencia/hermit.txt`).
 
@@ -79,6 +79,19 @@ sem_web_advisor_xmpp              Up (healthy)
 | `smoke-e2e.txt` | Prueba de humo de punta a punta (todas las comprobaciones OK) |
 | `auditorias-demo.json` | Informes JSON-LD consolidados de demo-ok y demo-fallos |
 | `entrega1.txt` | Evidencias de la Entrega 1 (arranque limpio) |
+| `correcciones.txt` | Revisión del 09–10/12/2026: 172 tests, build, HermiT (27 clases), compose y smoke con la auditoría fallida |
+
+## Correcciones del 09/12/2026 (revisión final)
+
+| Hallazgo | Corrección |
+|---|---|
+| Una auditoría con las dos ramas caídas guardaba un índice inventado 10/10 rojo | `consolidar()` no guarda informe si no hay respuestas; el dashboard oculta el índice en `error` (smoke lo comprueba) |
+| El bloqueo SSRF se podía saltar con una redirección | `pedir_con_redirecciones()` valida cada `Location`; también se aplica a las hojas CSS |
+| `DEMO_ALLOW_LOCALHOST` ignoraba `.env` y la documentación lo describía mal | El compose usa `${DEMO_ALLOW_LOCALHOST:-1}` y README/.env.example quedan alineados |
+| El puerto 3000 fijo chocaba con otras aplicaciones del host | El puerto público es `${BACKEND_PORT:-3000}` |
+| Test vacuo (`or True`) y hueco en la consolidación | Se sustituyó por una aserción real y se añadieron 5 pruebas (172 en total tras integrar con el trabajo del remoto) |
+| El coordinador arrancaba antes que sus consumidores | El launcher inicia semántico y diseño antes que el coordinador |
+| Documentación desalineada (Prosody, 46 individuos, reglas de diseño) | Nota de implementación con ejabberd, 44 individuos y las 9 reglas descritas |
 
 ## Qué se construyó en este cierre (Entregas 2 y 3)
 

@@ -86,8 +86,10 @@ def calcular(
 
     faltantes = [n for n in ("urgencia", "cobertura", "diseno") if n not in contribuciones]
     if faltantes:
-        nombres = ", ".join(faltantes)
-        advertencias.append(f"Sin datos de: {names_text(faltantes)}. El índice se calculó con los demás componentes.")
+        advertencias.append(
+            f"Sin datos de: {names_text(faltantes)}. "
+            "El índice se calculó con los demás componentes."
+        )
 
     color = semaforo(indice)
     return {

@@ -1,7 +1,13 @@
 # Plan de elaboración — cumplir la Guía de entregas 2026 completa
 
-> **Estado: EJECUTADO por completo el 02/12/2026.** Las tres entregas están
-> implementadas, probadas y verificadas (`pytest` 136 pruebas, smoke e2e en verde).
+> **Estado: EJECUTADO por completo el 02/12/2026; revisado el 10/12/2026.**
+> Las tres entregas están implementadas, probadas y verificadas (`pytest` 172
+> pruebas, smoke e2e en verde).
+>
+> **Nota de implementación:** el servidor XMPP final es **ejabberd**
+> (`ghcr.io/processone/ejabberd:26.09.1`), no Prosody. Los JID siguen siendo
+> `@localhost` y el puente socat del contenedor `agents` no cambia. El texto de
+> los pasos 2 y 13 se conserva como registro de la decisión original.
 > Este documento se conserva como registro del orden de construcción y de las
 > decisiones que se tomaron. El estado actual y las evidencias están en
 > [`ESTADO.md`](ESTADO.md), [`matriz_trazabilidad.md`](matriz_trazabilidad.md) y

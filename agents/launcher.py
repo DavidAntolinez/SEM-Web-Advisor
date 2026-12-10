@@ -22,10 +22,13 @@ log = logging.getLogger("semweb")
 REINTENTOS = 10
 SEGUNDOS_ENTRE_REINTENTOS = 3
 
+# Los consumidores arrancan antes que el coordinador: si al levantar el
+# contenedor ya hay auditorías `pending`, el coordinador no puede enviarles
+# un `request` a agentes que todavía no están conectados.
 FABRICAS = [
-    ("coordinador", crear_coordinador, JID_COORDINADOR),
     ("semantico", crear_semantico, JID_SEMANTICO),
     ("diseno", crear_diseno, JID_DISENO),
+    ("coordinador", crear_coordinador, JID_COORDINADOR),
 ]
 
 

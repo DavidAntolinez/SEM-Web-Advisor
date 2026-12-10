@@ -93,6 +93,8 @@ def test_reglas_diseno_legibles():
     from core.fuzzy import reglas_diseno
 
     reglas = reglas_diseno()
-    assert len(reglas) == 3
+    # 3 conjuntos de entrada × 3 conjuntos de entrada = 9 reglas.
+    assert len(reglas) == 9
     assert any("Baja" in r and "Inadecuado" in r for r in reglas)
+    assert any("Media" in r and "Aceptable" in r for r in reglas)
     assert any("Alta" in r and "Apropiado" in r for r in reglas)

@@ -69,10 +69,10 @@ services:
       - SCRAPER_BROWSER_USER_AGENT=${SCRAPER_BROWSER_USER_AGENT:-}
       - SCRAPER_ACCEPT_LANGUAGE=${SCRAPER_ACCEPT_LANGUAGE:-es-CO,es;q=0.9,en;q=0.8}
       - SCRAPER_IMPERSONATE=${SCRAPER_IMPERSONATE:-chrome,safari}
-      # Solo para la defensa: permite auditar los hosts de la lista blanca
-      # (contenedores demo de la red interna). Fuera de esa lista sigue
-      # bloqueado localhost y las IPs privadas.
-      - DEMO_ALLOW_LOCALHOST=1
+      # Permite auditar SOLO los hosts de la lista blanca (contenedores demo
+      # de la red interna). Fuera de esa lista sigue bloqueado localhost y las
+      # IPs privadas. Se puede endurecer con DEMO_ALLOW_LOCALHOST=0 en .env.
+      - DEMO_ALLOW_LOCALHOST=${DEMO_ALLOW_LOCALHOST:-1}
       - DEMO_HOSTS=${DEMO_HOSTS:-demo-ok,demo-fallos,demo-lento}
     expose:
       - "8000"
@@ -97,7 +97,9 @@ services:
       - AGENTS_URL=http://agents:8000
       - AUDIT_TIMEOUT=${AUDIT_TIMEOUT:-60}
     ports:
-      - "3000:3000"
+      # El puerto del host es configurable (BACKEND_PORT) para no chocar con
+      # otras aplicaciones; dentro del contenedor Express siempre escucha 3000.
+      - "${BACKEND_PORT:-3000}:3000"
     depends_on:
       agents:
         condition: service_healthy

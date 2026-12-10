@@ -206,7 +206,7 @@ encontrar el problema.
 | **Colores neutros excluidos de la paleta** | Si no, el blanco y el gris del texto harían que cualquier página pareciera «en regla»: la paleta mide la identidad visual, no el texto. |
 | **Auditorías `partial`** | Un agente caído no debe tirar el análisis hecho: se guarda lo que se pudo y se documenta el error de la rama. |
 | **Healthchecks con `127.0.0.1`** | En Alpine, `localhost` resuelve a `::1` (IPv6) y los procesos escuchan en IPv4: con `localhost` el contenedor se marcaba `unhealthy`. |
-| **Bloqueo SSRF con lista blanca** | `DEMO_ALLOW_LOCALHOST=1` + `DEMO_HOSTS` permite auditar los contenedores de la demo sin abrir localhost ni IPs privadas en general. |
+| **Bloqueo SSRF con lista blanca** | `DEMO_ALLOW_LOCALHOST=1` + `DEMO_HOSTS` permite auditar los contenedores de la demo sin abrir localhost ni IPs privadas en general. Cada salto de redirección se revalida (`pedir_con_redirecciones`). |
 
 ## 7. Variables de entorno
 
@@ -218,9 +218,9 @@ encontrar el problema.
 | `XMPP_REAL_HOST` | `xmpp` | Host real al que apunta el puente socat |
 | `AGENTS_API_PORT` | `8000` | Puerto de la API interna |
 | `AGENTS_URL` | `http://localhost:8000` | Destino del API Gateway |
-| `EXPRESS_PORT` / `FRONTEND_PORT` | `3000` / `8080` | Puertos publicados |
+| `EXPRESS_PORT` / `BACKEND_PORT` / `FRONTEND_PORT` | `3000` / `3000` / `8080` | Puerto interno de Express / puerto público de la API / puerto de la UI |
 | `AUDIT_TIMEOUT` | `60` | Timeout del coordinador esperando los `inform` |
 | `SCRAPER_TIMEOUT` | `10` | Timeout de descarga de páginas |
 | `SONDEO_TIMEOUT` | `8` | Timeout del sondeo previo (504 «tiempo agotado» al crear la auditoría) |
 | `SCRAPER_SSL_FALLBACK` | `1` | Reintentar sin verificación TLS si el certificado falla |
-| `DEMO_ALLOW_LOCALHOST` / `DEMO_HOSTS` | `0` / `demo-ok,demo-fallos,demo-lento` | Lista blanca de hosts locales (demo) |
+| `DEMO_ALLOW_LOCALHOST` / `DEMO_HOSTS` | `1` / `demo-ok,demo-fallos,demo-lento` | Lista blanca de hosts locales (demo); `0` la desactiva |

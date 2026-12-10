@@ -201,9 +201,15 @@ def evaluar_diseno(
 
 
 def reglas_diseno() -> list[str]:
-    """Descripción legible de las reglas de diseño (para la interfaz)."""
+    """Descripción legible de las 9 reglas de diseño (para la interfaz/manual)."""
     return [
         "Si la paleta es Baja Y la tipografía es Baja, el diseño es Inadecuado",
+        "Si la paleta es Baja Y la tipografía es Media, el diseño es Inadecuado",
+        "Si la paleta es Baja Y la tipografía es Alta, el diseño es Aceptable",
+        "Si la paleta es Media Y la tipografía es Baja, el diseño es Inadecuado",
         "Si la paleta es Media Y la tipografía es Media, el diseño es Aceptable",
+        "Si la paleta es Media Y la tipografía es Alta, el diseño es Aceptable",
+        "Si la paleta es Alta Y la tipografía es Baja, el diseño es Aceptable",
+        "Si la paleta es Alta Y la tipografía es Media, el diseño es Apropiado",
         "Si la paleta es Alta Y la tipografía es Alta, el diseño es Apropiado",
     ]

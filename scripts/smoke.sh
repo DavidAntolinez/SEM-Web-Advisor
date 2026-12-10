@@ -56,7 +56,18 @@ historial=$(curl -s "$BASE/auditorias?limit=10")
 echo "$historial" | grep -q '"auditorias": *\['
 comprobar $? "historial disponible"
 
-echo "== 5. Gestión de errores =="
+echo "== 5. URL que no se puede analizar: el sondeo la rechaza (sin índice inventado) =="
+cuerpo=$(curl -s -w '\n%{http_code}' -X POST "$BASE/auditar" -H 'Content-Type: application/json' \
+  -d '{"url":"http://demo-ok/pagina-inexistente","tematica":"salud"}')
+codigo=$(echo "$cuerpo" | tail -1)
+[ "$codigo" = "502" ] && echo "$cuerpo" | grep -q '"url_caida"'
+comprobar $? "página 404 → 502 url_caida, no se encola (obtuve $codigo)"
+
+historial_err=$(curl -s "$BASE/auditorias?limit=50")
+if echo "$historial_err" | grep -q '"status": *"error"[^}]*"score": *[0-9]'; then sin_indice=1; else sin_indice=0; fi
+comprobar $sin_indice "ninguna auditoría en error guarda un índice inventado"
+
+echo "== 6. Gestión de errores =="
 codigo=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/auditar" \
   -H 'Content-Type: application/json' -d '{"url":"no-es-url"}')
 [ "$codigo" = "400" ]; comprobar $? "URL inválida → 400 (obtuve $codigo)"
@@ -64,7 +75,7 @@ codigo=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/auditar" \
 codigo=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/auditorias/estaidnoexiste")
 [ "$codigo" = "404" ]; comprobar $? "auditoría inexistente → 404 (obtuve $codigo)"
 
-echo "== 6. URL caída y tiempo agotado (errores HTTP del API Gateway) =="
+echo "== 7. URL caída y tiempo agotado (errores HTTP del API Gateway) =="
 cuerpo=$(curl -s -w '\n%{http_code}' -X POST "$BASE/auditar" -H 'Content-Type: application/json' \
   -d '{"url":"https://sitio-inexistente-semweb.invalid","tematica":"salud"}')
 codigo=$(echo "$cuerpo" | tail -1)
@@ -77,7 +88,7 @@ codigo=$(echo "$cuerpo" | tail -1)
 [ "$codigo" = "504" ] && echo "$cuerpo" | grep -q '"tiempo_agotado"'
 comprobar $? "sitio que tarda 12 s → 504 tiempo_agotado (obtuve $codigo)"
 
-echo "== 7. Modo síncrono (?esperar=true): una llamada devuelve el informe =="
+echo "== 8. Modo síncrono (?esperar=true): una llamada devuelve el informe =="
 cuerpo=$(curl -s -m 120 -w '\n%{http_code}' -X POST "$BASE/auditar?esperar=true" \
   -H 'Content-Type: application/json' -d '{"url":"http://demo-ok","tematica":"salud"}')
 codigo=$(echo "$cuerpo" | tail -1)

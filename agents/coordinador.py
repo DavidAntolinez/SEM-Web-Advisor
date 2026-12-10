@@ -58,6 +58,112 @@ STATUS_POR_SEMAFORO = {
 PRIORIDAD_POR_SEMAFORO = {"verde": "Baja", "amarillo": "Media", "rojo": "Alta"}
 
 
+def consolidar(
+    doc_id,
+    audit_id: str,
+    url: str,
+    tematica: str | None,
+    respuestas: dict[str, dict],
+    errores: dict[str, str],
+    tipos_errores: dict[str, str] | None = None,
+) -> str:
+    """Consolida las ramas en el informe global y lo guarda en Mongo.
+
+    Si las dos ramas fallaron **no** se inventa un informe: la auditoría queda
+    ``error`` y sin índice. Guardar un 10/10 rojo haría creer que el sitio es
+    crítico cuando en realidad no se pudo analizar.
+    """
+
+    def _tipo_global() -> str | None:
+        tipos = set((tipos_errores or {}).values())
+        for tipo in (
+            "acceso_bloqueado",
+            "limite_peticiones",
+            "tiempo_agotado",
+            "url_caida",
+        ):
+            if tipo in tipos:
+                return tipo
+        return None
+
+    if not respuestas:
+        detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
+        detalle = detalle or "Ninguna rama de análisis devolvió resultados."
+        mongo.marcar_error(doc_id, detalle, tipo=_tipo_global())
+        return f"error ({detalle})"
+
+    sem = respuestas.get("semantico")
+    dis = respuestas.get("diseno")
+    metricas = dict(sem["metricas"]) if sem else {}
+
+    # Subíndices.
+    urgencia = None
+    if sem:
+        urgencia = evaluar(
+            metricas.get("tiempo_carga", 0.0),
+            metricas.get("errores_sintaxis", 0),
+        )["score"]
+
+    cobertura = None
+    if sem and sem.get("entidades"):
+        entidades = sem["entidades"]
+        total = len(entidades["presentes"]) + len(entidades["faltantes"])
+        cobertura = puntuacion.cobertura_desde_entidades(
+            len(entidades["presentes"]), total
+        )
+
+    diseno_score = dis["diseno"]["puntuacion"] if dis else None
+    indice = puntuacion.calcular(urgencia, cobertura, diseno_score)
+    color = indice["semaforo"]
+
+    # Hallazgos: técnicos + semánticos + de diseño.
+    hallazgos = hallazgos_para(metricas) if sem else []
+    if sem and sem.get("entidades") and sem["entidades"].get("faltantes"):
+        hallazgos.append("entidades_faltantes")
+    if dis and dis["diseno"]["clasificacion"] == "Inadecuado":
+        hallazgos.append("diseno_inadecuado")
+
+    recomendaciones = recomendaciones_para(indice["estado"], hallazgos)
+
+    # Diagnóstico global con el vocabulario del semáforo (result.score
+    # lo sobrescribe construir_informe con el índice global).
+    diagnostico = {
+        "nivel": NIVEL_POR_SEMAFORO[color],
+        "estado": indice["estado"],
+        "prioridad": PRIORIDAD_POR_SEMAFORO[color],
+        "status": STATUS_POR_SEMAFORO[color],
+        "score": indice["indice"],
+    }
+
+    semantica = None
+    if sem:
+        semantica = {
+            "entidades": sem.get("entidades"),
+            "metadatos": sem.get("metadatos"),
+            "duracion_ms": sem.get("duracion_ms"),
+        }
+
+    informe = construir_informe(
+        url,
+        metricas,
+        diagnostico,
+        recomendaciones,
+        hallazgos=hallazgos,
+        audit_id=audit_id,
+        semantica=semantica,
+        diseno=(dis["diseno"] if dis else None),
+        indice=indice,
+    )
+    mongo.guardar_informe(doc_id, informe)
+
+    if errores:
+        # Una rama falló: informe parcial con el error de esa rama.
+        detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
+        mongo.marcar_parcial(doc_id, detalle, tipo=_tipo_global())
+        return f"partial ({detalle})"
+    return f"done, índice {indice['indice']} ({color})"
+
+
 class Coordinador(spade.agent.Agent):
     class Orquestar(CyclicBehaviour):
         async def run(self):
@@ -105,7 +211,7 @@ class Coordinador(spade.agent.Agent):
                     )
 
                 # --- 4. consolidar y persistir -----------------------------
-                estado_final = self._consolidar(
+                estado_final = consolidar(
                     doc_id,
                     audit_id,
                     url,
@@ -168,107 +274,6 @@ class Coordinador(spade.agent.Agent):
                     conversacion,
                 )
             return respuestas, errores, tipos_errores, faltan
-
-        # ---------------------------------------------------------------
-
-        def _consolidar(
-            self,
-            doc_id,
-            audit_id: str,
-            url: str,
-            tematica: str | None,
-            respuestas: dict[str, dict],
-            errores: dict[str, str],
-            tipos_errores: dict[str, str] | None = None,
-        ) -> str:
-            """Consolida las ramas en el informe global y lo guarda en Mongo."""
-            sem = respuestas.get("semantico")
-            dis = respuestas.get("diseno")
-            metricas = dict(sem["metricas"]) if sem else {}
-
-            # Subíndices.
-            urgencia = None
-            if sem:
-                urgencia = evaluar(
-                    metricas.get("tiempo_carga", 0.0),
-                    metricas.get("errores_sintaxis", 0),
-                )["score"]
-
-            cobertura = None
-            if sem and sem.get("entidades"):
-                entidades = sem["entidades"]
-                total = len(entidades["presentes"]) + len(entidades["faltantes"])
-                cobertura = puntuacion.cobertura_desde_entidades(
-                    len(entidades["presentes"]), total
-                )
-
-            diseno_score = dis["diseno"]["puntuacion"] if dis else None
-            indice = puntuacion.calcular(urgencia, cobertura, diseno_score)
-            color = indice["semaforo"]
-
-            # Hallazgos: técnicos + semánticos + de diseño.
-            hallazgos = hallazgos_para(metricas) if sem else []
-            if sem and sem.get("entidades") and sem["entidades"].get("faltantes"):
-                hallazgos.append("entidades_faltantes")
-            if dis and dis["diseno"]["clasificacion"] == "Inadecuado":
-                hallazgos.append("diseno_inadecuado")
-
-            recomendaciones = recomendaciones_para(indice["estado"], hallazgos)
-
-            # Diagnóstico global con el vocabulario del semáforo (result.score
-            # lo sobrescribe construir_informe con el índice global).
-            diagnostico = {
-                "nivel": NIVEL_POR_SEMAFORO[color],
-                "estado": indice["estado"],
-                "prioridad": PRIORIDAD_POR_SEMAFORO[color],
-                "status": STATUS_POR_SEMAFORO[color],
-                "score": indice["indice"],
-            }
-
-            semantica = None
-            if sem:
-                semantica = {
-                    "entidades": sem.get("entidades"),
-                    "metadatos": sem.get("metadatos"),
-                    "duracion_ms": sem.get("duracion_ms"),
-                }
-
-            informe = construir_informe(
-                url,
-                metricas,
-                diagnostico,
-                recomendaciones,
-                hallazgos=hallazgos,
-                audit_id=audit_id,
-                semantica=semantica,
-                diseno=(dis["diseno"] if dis else None),
-                indice=indice,
-            )
-            mongo.guardar_informe(doc_id, informe)
-
-            def _tipo_global() -> str | None:
-                tipos = set((tipos_errores or {}).values())
-                for tipo in (
-                    "acceso_bloqueado",
-                    "limite_peticiones",
-                    "tiempo_agotado",
-                    "url_caida",
-                ):
-                    if tipo in tipos:
-                        return tipo
-                return None
-
-            if errores and respuestas:
-                # Una rama falló: informe parcial con el error de esa rama.
-                detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
-                mongo.marcar_parcial(doc_id, detalle, tipo=_tipo_global())
-                return f"partial ({detalle})"
-            if errores:
-                # Las dos ramas fallaron: queda el error documentado.
-                detalle = "; ".join(f"{rama}: {error}" for rama, error in errores.items())
-                mongo.marcar_error(doc_id, detalle, tipo=_tipo_global())
-                return f"error ({detalle})"
-            return f"done, índice {indice['indice']} ({color})"
 
     async def setup(self):
         self.add_behaviour(self.Orquestar())

@@ -35,8 +35,9 @@ evidencia que lo demuestra. Las evidencias están en `docs/evidencia/`.
 
 ## Métricas del cierre
 
-- **Pruebas unitarias:** 159 passed (`pytest`).
-- **Smoke e2e:** todas las comprobaciones OK (`docs/evidencia/smoke-e2e.txt`).
+- **Pruebas unitarias:** 172 passed (`pytest`).
+- **Smoke e2e:** todas las comprobaciones OK, incluida la auditoría fallida sin índice
+  inventado (`docs/evidencia/smoke-e2e.txt`).
 - **Razonador:** HermiT, 0 inconsistencias (ontología v3.0, 27 clases, 44 individuos).
 - **Timeouts ACL:** `timeouts-acl.txt` (diseno sin respuesta en 5 s → `partial`; inform tardío descartado).
 - **Demo:** `demo-ok` → verde (índice 0.7, diseño Apropiado 9/10);
