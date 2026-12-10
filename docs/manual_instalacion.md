@@ -194,7 +194,8 @@ Para comprobar la API y sus dependencias:
 curl.exe http://localhost:3000/api/health
 ```
 
-La respuesta debe indicar que el gateway, los agentes y MongoDB están disponibles.
+La respuesta debe ser `{"status":"ok","gateway":"ok","mongo":true}`: `status` corresponde a
+los agentes, `gateway` a Express y `mongo` a la base de datos.
 
 ### Componentes internos
 

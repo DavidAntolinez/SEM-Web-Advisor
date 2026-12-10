@@ -1,7 +1,7 @@
 == 1. Salud del ecosistema ==
   [OK]    health ok (mongo: True)
 == 2. Auditoría de la página CONFORME (demo-ok, salud) ==
-  [OK]    auditar devolvió id eda4f844b2934279b60e2fe60967c7cc
+  [OK]    auditar devolvió id a054d03c1c4d42c48cba71bf84289bf0
   [OK]    estado final: done
   [OK]    el informe tiene result
   [OK]    el informe tiene la rama semantica
