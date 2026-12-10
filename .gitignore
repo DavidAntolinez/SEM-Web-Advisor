@@ -10,3 +10,5 @@ Proyecto Final.pdf
 node_modules/
 dist/
 .angular/
+# Guion de sustentación: solo copia local, no se publica
+docs/GUION_SUSTENTACION.*

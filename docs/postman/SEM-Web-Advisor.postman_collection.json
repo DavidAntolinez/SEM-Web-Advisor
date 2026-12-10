@@ -2,7 +2,7 @@
   "info": {
     "name": "SEM-Web-Advisor · Sustentación",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Peticiones de la defensa, en el orden del guion (docs/GUION_SUSTENTACION.md). Requiere: docker compose --profile demo up -d --build"
+    "description": "Peticiones de la defensa: estado del sistema, auditorías y gestión de errores HTTP. Uso descrito en docs/manual_usuario.md. Requiere: docker compose --profile demo up -d --build"
   },
   "variable": [
     {

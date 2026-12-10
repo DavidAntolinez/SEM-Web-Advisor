@@ -29,52 +29,23 @@ Angular (nginx :8080)  →  Express /api/* (:3000)  →  AgenteGateway (Flask in
 > El contenedor `agents` levanta un puente `socat localhost:5222 → xmpp:5222` porque
 > SPADE conecta al dominio del JID y este debe seguir siendo `@localhost` (guía).
 
-## Despliegue rápido (todo el ecosistema)
+## Inicio rápido
+
+Con Docker Desktop en marcha, desde la raíz del repositorio:
 
 ```bash
-cp .env.example .env
-docker compose up -d --build          # 5 contenedores
-docker compose --profile demo up -d   # + 3 páginas de demo para la defensa
+docker compose --profile demo up -d --build
 ```
 
-Abre <http://localhost:8080>, escribe una URL, elige la temática y pulsa **Auditar**.
+Cuando `docker compose ps` muestre los servicios como `healthy`, abre <http://localhost:8080>,
+escribe una URL, elige la temática y pulsa **Auditar página**. El perfil `demo` añade tres
+páginas de prueba (`http://demo-ok`, `http://demo-fallos` y `http://demo-lento`) que se pueden
+auditar sin conexión a internet.
 
-Puertos: **8080** (UI), 3000 (API, opcional; configurable con `BACKEND_PORT`), 5222/5280
-(XMPP), 27017 (Mongo). La API interna de agentes (`:8000`) solo vive en la red interna
-`semnet`.
-
-### Defensa en vivo (criterio 5 de la Entrega 3)
-
-Con el perfil `demo` activo, audita desde la interfaz:
-
-- `http://demo-ok` (temática **salud**) → semáforo **verde**, diseño Apropiado, entidades presentes.
-- `http://demo-fallos` (temática **salud**) → semáforo **rojo**, diseño Inadecuado, entidades faltantes,
-  hallazgos de accesibilidad/SEO/estructura.
-- `http://demo-lento/?espera=12` → **504** «tiempo agotado» (el sitio tarda más que el sondeo previo).
-- `https://sitio-que-no-existe.invalid` → **502** «URL caída».
-
-Estos hosts están en la lista blanca `DEMO_HOSTS`. El servicio `agents` permite auditar
-solo esos hosts (`DEMO_ALLOW_LOCALHOST=1`, activado por defecto para que la demo funcione);
-`localhost` y las IPs privadas siguen bloqueados. Puedes endurecerlo con
-`DEMO_ALLOW_LOCALHOST=0` en `.env`.
-
-## Verificación
-
-```bash
-docker compose ps                                   # 5 contenedores healthy
-docker compose exec xmpp ejabberdctl registered_users localhost   # 3 JID
-docker compose exec mongo mongosh --quiet sem_web_advisor --eval "db.ReglasTematicas.countDocuments()"  # 2
-pytest                                              # 172 tests (núcleo Python)
-.\scripts\smoke.ps1                                 # smoke e2e de punta a punta (o scripts/smoke.sh)
-.\scripts\evidencia-timeouts.ps1                    # timeout ACL real del AgenteDiseno → partial
-```
-
-El smoke audita las páginas demo de punta a punta (Angular → Express → agentes → XMPP → Mongo)
-y comprueba 400/404/502/504, el modo síncrono, el informe consolidado, el semáforo y el historial.
-
-`evidencia-timeouts.ps1` reinicia solo `agents` con `AUDIT_TIMEOUT=5`, audita `demo-lento`
-(su CSS tarda 8 s, así que diseno no contesta a tiempo), comprueba que la auditoría queda
-`partial`, que el `inform` tardío se descarta, guarda los logs y restaura los 60 s.
+| Necesito... | Documento |
+|---|---|
+| Requisitos, configuración (`.env`), verificación, modo desarrollo, pruebas y solución de problemas | [Manual de instalación](docs/manual_instalacion.md) |
+| Usar la interfaz, interpretar el informe, el historial, Postman y las páginas de demostración | [Manual de usuario](docs/manual_usuario.md) |
 
 ## API
 
@@ -142,30 +113,14 @@ demo/                            sitio-ok, sitio-fallos y sitio-lento (timeouts)
 db/                              mongo.py (Auditorias) y mongo-init.js (seed ReglasTematicas)
 tests/                           172 pruebas (unitarias + contrato de la API interna)
 scripts/                         smoke.ps1 / smoke.sh (e2e) y evidencia-timeouts.ps1 (timeout ACL)
-docs/                            plan, estado, manual, matriz de trazabilidad y evidencias
+docs/                            manuales, arquitectura, guion, colección Postman, capturas y evidencias
 ```
 
-## Desarrollo local (sin Docker para el frontend)
+## Ontología
 
-```bash
-py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-docker compose up -d mongo xmpp     # infraestructura
-python -m agents.api                 # API interna :8000
-python -m agents.launcher           # agentes SPADE
-cd gateway; npm install; npm start  # Express :3000
-cd frontend; npm install; npm start # ng serve :4200 con proxy /api → :3000
-```
-
-Usa **Python 3.13** (SPADE 4.1.4 no admite parches 3.14.x) y Node 20 LTS.
-
-## Validación de la ontología
-
-```bash
-python ontology/validar_owl.py     # HermiT vía owlready2 (requiere Java)
-```
-
-Escribe la evidencia en `docs/evidencia/hermit.txt` (0 inconsistencias, 27 clases).
+`ontology/mantenimiento_web.owl` (versión 3.0) se valida con HermiT: 0 inconsistencias y
+27 clases (evidencia en `docs/evidencia/hermit.txt`). El comando de validación está en el
+[manual de instalación](docs/manual_instalacion.md#validar-la-ontología-con-hermit).
 
 ### Jerarquías por temática
 
@@ -184,21 +139,6 @@ CriterioDiseno    ├─ CriterioDisenoSalud                      └─ Criteri
 
 Las dos ramas son disjuntas (`owl:disjointWith`). Las consultas SPARQL usan
 `rdf:type/rdfs:subClassOf*`, así encuentran los individuos sin necesitar el razonador.
-
-## Solución de problemas
-
-| Problema | Solución |
-|---|---|
-| `agents` reinicia sin parar | Mira `docker logs sem_web_advisor_agents`: si XMPP no está listo el launcher reintenta 10 veces |
-| Auditoría queda en `pending` | Los agentes no consumen la cola: comprueba que los 3 JID existan (`ejabberdctl registered_users`) |
-| Sitios lentos no terminan | Sube `SCRAPER_TIMEOUT` y `AUDIT_TIMEOUT` en `.env` y reinicia `agents` |
-| `403` con `tipo: acceso_bloqueado` | El sitio rechaza clientes automatizados. El scraper ya reintenta con cabeceras de navegador y huella TLS (`curl_cffi`); si persiste, prueba más tarde o desde otra red/proxy |
-| `429` con `tipo: limite_peticiones` | El sitio limita peticiones: espera unos minutos antes de reintentar |
-| `502` con `tipo: url_caida` | El sitio auditado no responde: revisa la dirección |
-| `502` sin `tipo` | El contenedor `agents` no está sano: `docker compose ps` y `docker compose logs agents` |
-| Quiero auditar una URL local | Solo con la lista blanca `DEMO_HOSTS` (activada para la demo); localhost está bloqueado por SSRF |
-| Build del frontend falla | Node 20 LTS y `npm ci` dentro del contenedor; borra la imagen con `docker compose build --no-cache frontend` |
-| HermiT no corre | Necesita Java: instala `default-jre` o ejecuta la validación en el host |
 
 ## Trazabilidad con la Guía de entregas 2026
 
@@ -219,24 +159,17 @@ Las dos ramas son disjuntas (`owl:disjointWith`). Las consultas SPARQL usan
 | **E3** · Historial sin re-escanear | `features/historial` | `05-historial.png`, `smoke-e2e.txt` |
 | **E3** · Demo en vivo (página conforme y con fallos) | `demo/` + perfil `demo` | `smoke-e2e.txt`, `auditorias-demo.json` |
 
-Plan de elaboración: [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md) ·
-Arquitectura y contratos: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
-Estado actual: [`docs/ESTADO.md`](docs/ESTADO.md) ·
-Trazabilidad con la guía: [`docs/matriz_trazabilidad.md`](docs/matriz_trazabilidad.md) ·
-Manual de usuario: [`docs/manual_usuario.md`](docs/manual_usuario.md) ·
-Guion de sustentación: [`docs/GUION_SUSTENTACION.md`](docs/GUION_SUSTENTACION.md) (+ colección Postman en `docs/postman/`) ·
-Capturas de la interfaz: [`docs/capturas/`](docs/capturas/) ·
-Evidencias: [`docs/evidencia/`](docs/evidencia/).
-
 ## Documentación
 
 | Documento | Para qué sirve |
 |---|---|
-| [`README.md`](README.md) | Guía de despliegue, arquitectura resumida, API, verificación y solución de problemas |
-| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Arquitectura detallada: flujo paso a paso, contratos entre capas, modelo de datos, motores difusos y decisiones de diseño |
+| [`README.md`](README.md) | Visión general, arquitectura resumida, referencia de la API y trazabilidad |
+| [`docs/manual_instalacion.md`](docs/manual_instalacion.md) | Requisitos, instalación con Docker, configuración, verificación, modo desarrollo, pruebas y solución de problemas |
+| [`docs/manual_usuario.md`](docs/manual_usuario.md) | Uso de la interfaz, lectura del informe, historial, mensajes de error, Postman y páginas de demostración |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Arquitectura detallada: flujo paso a paso, contratos entre capas, modelo de datos, motores difusos, decisiones de diseño y variables de entorno |
+| [`docs/postman/`](docs/postman/) | Colección de Postman con las pruebas de la API |
 | [`docs/ESTADO.md`](docs/ESTADO.md) | Estado del proyecto y checklist de las tres entregas |
-| [`docs/matriz_trazabilidad.md`](docs/matriz_trazabilidad.md) | Cada criterio de la guía → archivo que lo cumple → evidencia |
-| [`docs/manual_usuario.md`](docs/manual_usuario.md) | Manual de uso de la interfaz y de la API |
+| [`docs/matriz_trazabilidad.md`](docs/matriz_trazabilidad.md) | Cada criterio de la guía, el archivo que lo cumple y su evidencia |
 | [`docs/PLAN_DE_TRABAJO.md`](docs/PLAN_DE_TRABAJO.md) | Plan de construcción (17 pasos) ya ejecutado, con los riesgos y sus soluciones |
 | [`docs/capturas/`](docs/capturas/) | Capturas reales de la interfaz (formulario, carga, dashboards, historial) |
 | [`docs/evidencia/`](docs/evidencia/) | Evidencias verificables: HermiT, contenedores, logs ACL, smoke e2e e informes JSON-LD |
